@@ -29,7 +29,7 @@
 | Метод | Путь       | Описание                                | Ответ |
 |-------|------------|-----------------------------------------|-------|
 | GET   | `/`        | Приветственное сообщение                | `{"message": "Hello World"}` |
-| GET   | `/health`  | Проверка работоспособности сервиса      | `{"status": "healthy"}` |
+| GET   | `/health`  | Проверка работоспособности сервиса и БД | `{"status": "healthy", "database": "ok"}` (при недоступной БД — `503`) |
 | GET   | `/version` | Версия приложения и команда-владелец    | `{"version": "0.2.0", "team": "404"}` |
 
 Интерактивная документация: `http://localhost:8000/docs` (Swagger UI) и `http://localhost:8000/redoc`.
@@ -58,16 +58,9 @@ curl.exe http://localhost:8000/version
 
 ## Установка и запуск
 
-```bash
-python -m venv venv
-# Windows PowerShell
-venv\Scripts\Activate.ps1
-# macOS / Linux
-source venv/bin/activate
+- **Бэкенд:** через Docker Compose (см. раздел [«Запуск в Docker»](#запуск-в-docker)).
+- **ИИ-помощник:** локальная установка через виртуальное окружение с `requirements-ai.txt`.
 
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
 
 ## Лицензия
 
@@ -83,7 +76,7 @@ MIT
 |---|---|---|
 | `APP_ENV` | Режим `dev` или `prod` | `dev` |
 | `DB_CONNECT_TIMEOUT` | Тайм-аут соединения с БД, 1–60 секунд | `3` |
-| `DATABASE_URL` | URL подключения к PostgreSQL | Не задан |
+| `DATABASE_URL` | URL подключения к PostgreSQL | Обязательный параметр |
 | `POSTGRES_USER` | Пользователь PostgreSQL в Compose | Задаётся в `.env` |
 | `POSTGRES_PASSWORD` | Пароль PostgreSQL в Compose | Задаётся в `.env` |
 | `POSTGRES_DB` | Имя базы данных в Compose | Задаётся в `.env` |

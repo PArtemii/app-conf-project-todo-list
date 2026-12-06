@@ -332,6 +332,17 @@ docs/branch-protection-check.png
 После добавления скриншота результат проверки отображается ниже:
 
 ![Результат проверки защиты ветки main](docs/branch-protection-check.png)
+```text
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: Review all repository rules at https://github.com/PArtemii/app-conf-project-todo-list/rules?ref=refs%2Fheads%2Fmain
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+To https://github.com/PArtemii/app-conf-project-todo-list
+ ! [remote rejected] main -> main (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/PArtemii/app-conf-project-todo-list'
+```
+
 
 ### Required status checks
 
@@ -366,7 +377,7 @@ docs/branch-protection-check.png
 - CI/CD & Quality: **Чубаркина Екатерина**, Telegram: `@Katherinewss`
 - Deployment & Documentation: **Панова Наталья**, Telegram: `@Natasha_Panova005`
 
-**Основной канал связи:** Telegram.  
+**Основной канал связи:** Telegram.
 **Время ответа:** в течение **24 часов в рабочие дни**.
 
 По вопросам организации работы команды следует обращаться к **тимлиду**.
@@ -378,3 +389,10 @@ docs/branch-protection-check.png
 По вопросам деплоя и документации — к **Deployment & Documentation**.
 
 Вопросы по конкретным изменениям кода обсуждаются непосредственно в соответствующем **GitHub Pull Request**.
+
+
+---
+
+## 9. Как запустить тесты
+
+> **TODO:** автотесты для бэкенда (`pytest`) и инструкция по их запуску будут добавлены на практике №6.

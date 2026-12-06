@@ -2,7 +2,7 @@
 
 ## Статус
 
-Предложено — ожидает рассмотрения командой в Pull Request.
+Принято
 
 ## Дата
 
@@ -23,7 +23,7 @@
 
 ## Решение
 
-1. Использовать `pydantic-settings` в `config.py`: `APP_ENV` принимает `dev` или `prod`, `DB_CONNECT_TIMEOUT` ограничен диапазоном 1–60 секунд, `DATABASE_URL` может отсутствовать вне Docker.
+1. Использовать `pydantic-settings` в `config.py`: `APP_ENV` принимает `dev` или `prod`, `DB_CONNECT_TIMEOUT` ограничен диапазоном 1–60 секунд, `DATABASE_URL` является обязательным параметром (при его отсутствии приложение завершается с ошибкой при старте), включено скрытие значений в ошибках (`hide_input_in_errors=True`).
 2. В `main.py` включать `/docs`, `/redoc` и `/openapi.json` только в режиме `dev`.
 3. Хранить пример настроек в `.env.example`; локальный `.env` не добавлять в Git. В Docker Compose формировать `DATABASE_URL` из `POSTGRES_*` и передавать `APP_ENV`, `DB_CONNECT_TIMEOUT` в контейнер приложения.
 4. Добавить `.pre-commit-config.yaml` с проверками пробелов, окончаний файлов, YAML, TOML, крупных файлов, приватных ключей и секретов. Использовать `.secrets.baseline` для `detect-secrets`.
@@ -41,8 +41,8 @@
 | `APP_ENV=dev`, запрос `/docs` | HTTP 200 |
 | `APP_ENV=prod`, запрос `/docs` | HTTP 404 |
 | Запрос `/health` с PostgreSQL | `healthy / ok` |
-| `docker compose ps` | Оба сервиса `healthy` (проверено до последней оптимизации образа) |
-| `docker compose exec app id` | `uid=10001(appuser)` (проверено до последней оптимизации образа) |
+| `docker compose ps` | Оба сервиса `healthy` |
+| `docker compose exec app id` | `uid=10001(appuser)` |
 | `pre-commit run --all-files` | Все семь проверок `Passed` |
 | Старый одноэтапный образ | 285 MB (`DISK USAGE`) |
 | Первая двухэтапная версия | 305 MB (`DISK USAGE`) |
@@ -76,3 +76,4 @@
 | Дата | Статус | Изменения |
 |---|---|---|
 | 2026-10-21 | Предложено | Подготовлено описание решений и результатов практики №4 для рассмотрения командой |
+| 2026-11-26 | Принято | Валидация обязательного `DATABASE_URL`, скрытие секретов в ошибках и финальная проверка в Docker |
