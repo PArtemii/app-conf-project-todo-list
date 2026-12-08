@@ -41,7 +41,9 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 # Порт 1 на своей машине: соединение сразу отклоняется, тест не ждёт сеть.
-os.environ.setdefault("DATABASE_URL", "postgresql://user:pass@127.0.0.1:1/db")  # pragma: allowlist secret
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql://user:pass@127.0.0.1:1/db"
+)  # pragma: allowlist secret
 # Другие обязательные переменные бэкенда, которых нет в его .env, — здесь же, например:
 # os.environ.setdefault("SECRET_KEY", "test")
 
