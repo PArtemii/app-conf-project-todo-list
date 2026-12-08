@@ -1,10 +1,10 @@
 import logging
 
-from config import get_settings
-
 import psycopg
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+
+from config import get_settings
 
 settings = get_settings()
 
@@ -33,7 +33,10 @@ def health_check():
     """Проверка готовности API через запрос SELECT 1 к PostgreSQL."""
     database_url = settings.database_url
     try:
-        with psycopg.connect(database_url, connect_timeout=settings.db_connect_timeout,) as conn:
+        with psycopg.connect(
+            database_url,
+            connect_timeout=settings.db_connect_timeout,
+        ) as conn:
             conn.execute("SELECT 1")
     except psycopg.Error as exc:
         logger.warning("Health check: database is unavailable: %s", exc)

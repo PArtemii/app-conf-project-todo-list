@@ -38,19 +38,28 @@ def backend(tmp_path):
     (root / "docs" / "adr").mkdir(parents=True)
     (root / "docs" / "secrets").mkdir()
     (root / ".venv" / "lib").mkdir(parents=True)
-    sections = "\n\n".join(f"## Раздел {n}\n\nПравило номер {n} про ветки и коммиты." for n in range(1, 8))
-    (root / "README.md").write_text(f"# Заметки\n\nУчебный бэкенд.\n\n{sections}\n", encoding="utf-8")
+    sections = "\n\n".join(
+        f"## Раздел {n}\n\nПравило номер {n} про ветки и коммиты." for n in range(1, 8)
+    )
+    (root / "README.md").write_text(
+        f"# Заметки\n\nУчебный бэкенд.\n\n{sections}\n", encoding="utf-8"
+    )
     (root / "docs" / "adr" / "001-storage.md").write_text(
-        "# ADR 001\n\n## Решение\n\nЗаметки хранятся в памяти процесса.\n", encoding="utf-8"
+        "# ADR 001\n\n## Решение\n\nЗаметки хранятся в памяти процесса.\n",
+        encoding="utf-8",
     )
     (root / "main.py").write_text(
         'def health_check():\n    """Проверка, что сервис жив."""\n    return {"status": "healthy"}\n',
         encoding="utf-8",
     )
     (root / ".env").write_text(f"POSTGRES_PASSWORD={MARKER}\n", encoding="utf-8")
-    (root / "docs" / "secrets" / "x.md").write_text(f"# Пароль\n\n{MARKER}\n", encoding="utf-8")
+    (root / "docs" / "secrets" / "x.md").write_text(
+        f"# Пароль\n\n{MARKER}\n", encoding="utf-8"
+    )
     (root / "compose.yaml").write_text(f"password: {MARKER}\n", encoding="utf-8")
-    (root / ".venv" / "lib" / "README.md").write_text(f"# Пакет\n\n{MARKER}\n", encoding="utf-8")
+    (root / ".venv" / "lib" / "README.md").write_text(
+        f"# Пакет\n\n{MARKER}\n", encoding="utf-8"
+    )
     return root
 
 
@@ -61,18 +70,29 @@ def assistant(tmp_path):
     (root / "docs" / "adr").mkdir(parents=True)
     (root / ".pytest_cache").mkdir()
     (root / ".chroma").mkdir()
-    (root / "README.md").write_text("# Помощник\n\n## Инструменты\n\nread_file и search_codebase.\n", encoding="utf-8")
-    (root / "docs" / "adr" / "001-framework.md").write_text("# ADR 001\n\nВыбран CrewAI.\n", encoding="utf-8")
+    (root / "README.md").write_text(
+        "# Помощник\n\n## Инструменты\n\nread_file и search_codebase.\n",
+        encoding="utf-8",
+    )
+    (root / "docs" / "adr" / "001-framework.md").write_text(
+        "# ADR 001\n\nВыбран CrewAI.\n", encoding="utf-8"
+    )
     (root / ".env").write_text(f"CLOUD_API_KEY={MARKER}\n", encoding="utf-8")
-    (root / ".pytest_cache" / "README.md").write_text(f"# pytest cache\n\n{MARKER}\n", encoding="utf-8")
-    (root / ".chroma" / "notes.md").write_text(f"# Индекс\n\n{MARKER}\n", encoding="utf-8")
+    (root / ".pytest_cache" / "README.md").write_text(
+        f"# pytest cache\n\n{MARKER}\n", encoding="utf-8"
+    )
+    (root / ".chroma" / "notes.md").write_text(
+        f"# Индекс\n\n{MARKER}\n", encoding="utf-8"
+    )
     return root
 
 
 @pytest.fixture
 def rs(backend, tmp_path):
     """Настройки поиска: корень — тестовый бэкенд, индекс — во временном каталоге, .env не читается."""
-    return AISettings(ai_repo_root=backend, ai_index_dir=str(tmp_path / "index"), _env_file=None)
+    return AISettings(
+        ai_repo_root=backend, ai_index_dir=str(tmp_path / "index"), _env_file=None
+    )
 
 
 @pytest.fixture
@@ -100,14 +120,22 @@ def search(rs, query, **kwargs):
 
 def test_backend_denied_and_excluded_not_collected(rs, assistant):
     everything = rs.model_copy(update={"ai_index_backend_globs": "*"})
-    paths = {rel for source, rel, _ in rp.collect_files(everything, assistant) if source == "backend"}
+    paths = {
+        rel
+        for source, rel, _ in rp.collect_files(everything, assistant)
+        if source == "backend"
+    }
     assert "README.md" in paths
     assert not paths & {".env", "docs/secrets/x.md", ".venv/lib/README.md"}
 
 
 def test_assistant_denied_and_excluded_not_collected(rs, assistant):
     everything = rs.model_copy(update={"ai_index_assistant_globs": "*"})
-    paths = {rel for source, rel, _ in rp.collect_files(everything, assistant) if source == "assistant"}
+    paths = {
+        rel
+        for source, rel, _ in rp.collect_files(everything, assistant)
+        if source == "assistant"
+    }
     assert "README.md" in paths
     assert not paths & {".env", ".pytest_cache/README.md", ".chroma/notes.md"}
 
@@ -174,7 +202,9 @@ def test_index_dir_missing(rs):
 
 
 def test_embeddings_unavailable_is_error(rs, index):
-    with mock.patch.object(rp.httpx, "post", side_effect=httpx.ConnectError("connection refused")):
+    with mock.patch.object(
+        rp.httpx, "post", side_effect=httpx.ConnectError("connection refused")
+    ):
         answer = json.loads(rp.search_docs("как называть ветки", rs))
     assert answer["status"] == "error"
     assert "недоступна" in answer["message"]
@@ -196,23 +226,29 @@ def test_partial_index_is_error(rs, assistant, client):
             raise rp.EmbedError("Ollama не ответила за 300 с")
         return fake_embed(texts, s, kind)
 
-    with mock.patch.object(rp, "_client", return_value=client), mock.patch.object(rp, "EMBED_BATCH", 2):
-        with mock.patch.object(rp, "embed", embed_then_fail), pytest.raises(rp.EmbedError):
+    with (
+        mock.patch.object(rp, "_client", return_value=client),
+        mock.patch.object(rp, "EMBED_BATCH", 2),
+    ):
+        with (
+            mock.patch.object(rp, "embed", embed_then_fail),
+            pytest.raises(rp.EmbedError),
+        ):
             rp.build_index(rs, assistant_root=assistant, log=lambda *a: None)
         answer = search(rs, "как называть ветки")
     assert answer["status"] == "error"
     assert "не полностью" in answer["message"]
 
 
-
 # --- тесты команды: правила из docs/rag-design.md ---
+
 
 def test_team_secret_in_allowed_file(rs, assistant, client, backend):
     """Тест команды (Раздел 1): Проверка фильтрации секретов внутри текста."""
     # Создаем файл, который разрешен allow-list, но внутри него зашит пароль
     (backend / "docs" / "setup.md").write_text(
         "# Настройка\n\n Пароль базы: POSTGRES_PASSWORD=team-secret-42\n",
-        encoding="utf-8"
+        encoding="utf-8",
     )
     with (
         mock.patch.object(rp, "_client", return_value=client),
@@ -224,10 +260,11 @@ def test_team_secret_in_allowed_file(rs, assistant, client, backend):
         assert documents
         assert all("team-secret-42" not in doc for doc in documents)
 
+
 def test_team_table_not_split():
     """Тест команды (Раздел 2): Таблицы эндпоинтов не режутся посередине."""
     # Генерируем длинную таблицу эндпоинтов на 60 строк
-    rows = "\n". join(f"| {n} | эндпоинт To-Do приложения {n} |" for n in range(60))
+    rows = "\n".join(f"| {n} | эндпоинт To-Do приложения {n} |" for n in range(60))
     table_text = f"# Чек-лист API\n\n| # | Описание |\n|---|---|\n{rows}\n"
     # Запускаем функцию нарезки и проверяем, что таблица ушла ОДНИМ монолитным чанком
     chunks = rp.split_markdown(table_text)

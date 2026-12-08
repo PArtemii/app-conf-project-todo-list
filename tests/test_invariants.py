@@ -67,7 +67,9 @@ def test_linter_ignores_config_outside_backend(tmp_path):
     backend = tmp_path / "backend"
     backend.mkdir()
     (backend / "bad.py").write_text("import os\n", encoding="utf-8")
-    answer = json.loads(run_linter("bad.py", AISettings(ai_repo_root=backend, _env_file=None)))
+    answer = json.loads(
+        run_linter("bad.py", AISettings(ai_repo_root=backend, _env_file=None))
+    )
     assert [f["rule"] for f in answer["findings"]] == ["F401"]
 
 

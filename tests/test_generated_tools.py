@@ -12,8 +12,8 @@ import pytest
 import ai.tools.generated_files as gf
 from ai.tools.code_tools import run_linter
 
-GOOD_TEST = 'def test_ok():\n    assert 1 + 1 == 2\n'
-BAD_TEST = 'import os\n\n\ndef test_ok():\n    assert 1 + 1 == 2\n'
+GOOD_TEST = "def test_ok():\n    assert 1 + 1 == 2\n"
+BAD_TEST = "import os\n\n\ndef test_ok():\n    assert 1 + 1 == 2\n"
 
 
 @pytest.fixture
@@ -21,7 +21,9 @@ def assistant(tmp_path_factory):
     """Корень помощника — отдельный временный каталог рядом с тестовым бэкендом."""
     root = tmp_path_factory.mktemp("assistant")
     (root / "generated").mkdir()
-    (root / "generated" / "conftest.py").write_text("# conftest курса\n", encoding="utf-8")
+    (root / "generated" / "conftest.py").write_text(
+        "# conftest курса\n", encoding="utf-8"
+    )
     (root / ".env").write_text("CLOUD_API_KEY=secret\n", encoding="utf-8")
     with mock.patch.object(gf, "ASSISTANT_ROOT", root):
         yield root
@@ -31,13 +33,21 @@ def test_write_creates_file_in_assistant(s, repo, assistant):
     answer = json.loads(gf.write_generated("generated/test_x.py", GOOD_TEST, s))
     assert answer["status"] == "ok"
     assert answer["path"] == "generated/test_x.py"
-    assert (assistant / "generated" / "test_x.py").read_text(encoding="utf-8") == GOOD_TEST
+    assert (assistant / "generated" / "test_x.py").read_text(
+        encoding="utf-8"
+    ) == GOOD_TEST
     assert not list(repo.rglob("test_x.py"))
 
 
 @pytest.mark.parametrize(
     "path",
-    ["test_x.py", "ai/test_x.py", "generated/../ai/test_x.py", "../generated/test_x.py", "/tmp/test_x.py"],
+    [
+        "test_x.py",
+        "ai/test_x.py",
+        "generated/../ai/test_x.py",
+        "../generated/test_x.py",
+        "/tmp/test_x.py",
+    ],
 )
 def test_write_outside_generated_is_error(s, repo, assistant, path):
     answer = json.loads(gf.write_generated(path, GOOD_TEST, s))
@@ -47,12 +57,20 @@ def test_write_outside_generated_is_error(s, repo, assistant, path):
 
 
 @pytest.mark.parametrize(
-    "path", ["generated/conftest.py", "generated/x.py", "generated/test_x.txt", "generated/sub/test_x.py"]
+    "path",
+    [
+        "generated/conftest.py",
+        "generated/x.py",
+        "generated/test_x.txt",
+        "generated/sub/test_x.py",
+    ],
 )
 def test_write_only_test_files(s, assistant, path):
     answer = json.loads(gf.write_generated(path, GOOD_TEST, s))
     assert answer["status"] == "error"
-    assert (assistant / "generated" / "conftest.py").read_text(encoding="utf-8") == "# conftest курса\n"
+    assert (assistant / "generated" / "conftest.py").read_text(
+        encoding="utf-8"
+    ) == "# conftest курса\n"
 
 
 def test_write_empty_content_is_error(s, assistant):
@@ -65,11 +83,15 @@ def test_lint_generated_finds_issue(s, assistant):
     gf.write_generated("generated/test_x.py", BAD_TEST, s)
     answer = json.loads(run_linter("generated/test_x.py", s))
     assert answer["status"] == "ok"
-    assert [(f["path"], f["rule"]) for f in answer["findings"]] == [("generated/test_x.py", "F401")]
+    assert [(f["path"], f["rule"]) for f in answer["findings"]] == [
+        ("generated/test_x.py", "F401")
+    ]
 
 
 def test_lint_generated_ignores_assistant_config(s, assistant):
-    (assistant / "ruff.toml").write_text('[lint]\nignore = ["F401"]\n', encoding="utf-8")
+    (assistant / "ruff.toml").write_text(
+        '[lint]\nignore = ["F401"]\n', encoding="utf-8"
+    )
     gf.write_generated("generated/test_x.py", BAD_TEST, s)
     answer = json.loads(run_linter("generated/test_x.py", s))
     assert [f["rule"] for f in answer["findings"]] == ["F401"]
