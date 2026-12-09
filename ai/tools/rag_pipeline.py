@@ -79,7 +79,11 @@ def embed(texts: list[str], s: AISettings, kind: str = "document") -> list[list[
     """
     prefix = s.ai_embed_query_prefix if kind == "query" else s.ai_embed_doc_prefix
     url = s.ollama_base_url.rstrip("/") + "/api/embed"
-    payload = {"model": s.ai_embed_model, "input": [prefix + t for t in texts], "truncate": False}
+    payload = {
+        "model": s.ai_embed_model,
+        "input": [prefix + t for t in texts],
+        "truncate": False,
+    }
     try:
         response = httpx.post(url, json=payload, timeout=s.ai_embed_timeout_s)
     except httpx.TimeoutException as exc:
@@ -108,7 +112,9 @@ def _allowed(rel: str, globs: list[str]) -> bool:
     return any(fnmatch.fnmatchcase(rel.lower(), g.lower()) for g in globs)
 
 
-def collect_files(s: AISettings, assistant_root: Path = ASSISTANT_ROOT) -> list[tuple[str, str, Path]]:
+def collect_files(
+    s: AISettings, assistant_root: Path = ASSISTANT_ROOT
+) -> list[tuple[str, str, Path]]:
     """Файлы корпуса: [(source, путь относительно своего корня, абсолютный путь)].
 
     Оба корня обходятся iter_files из code_tools: каталоги AI_EXCLUDE_DIRS и под
@@ -142,7 +148,9 @@ def has_secret(text: str) -> bool:
     """Похоже ли содержимое чанка на секрет. Чанк с секретом в индекс не идёт."""
     if "-----BEGIN" in text:
         return True
-    for match in re.finditer(r"(?i)\b[A-Z0-9_]*?(?:PASSWORD|SECRET)[ \t]*=[ \t]*([^\s#]+)", text):
+    for match in re.finditer(
+        r"(?i)\b[A-Z0-9_]*?(?:PASSWORD|SECRET)[ \t]*=[ \t]*([^\s#]+)", text
+    ):
         val = match.group(1).strip("\"'")
         if val and val.lower() != "changeme" and not val.startswith(("${", "<")):
             return True
@@ -162,7 +170,9 @@ def split_markdown(text: str) -> list[dict]:
     )
 
     lines = text.splitlines()
-    sections = MarkdownHeaderTextSplitter(headers_to_split_on=HEADERS, strip_headers=False).split_text(text)
+    sections = MarkdownHeaderTextSplitter(
+        headers_to_split_on=HEADERS, strip_headers=False
+    ).split_text(text)
     # Где в исходнике начинается каждый раздел: ищем его первую строку по порядку.
     starts, cursor = [], 0
     for doc in sections:
@@ -187,23 +197,36 @@ def split_markdown(text: str) -> list[dict]:
         body = "\n".join(lines[start:end]).rstrip()
         if not body.strip():
             continue
-        heading = " > ".join(doc.metadata[key] for _, key in HEADERS if key in doc.metadata)
+        heading = " > ".join(
+            doc.metadata[key] for _, key in HEADERS if key in doc.metadata
+        )
         has_table = any(line.lstrip().startswith("|") for line in body.splitlines())
         if len(body) <= 800 or (has_table and len(body) <= 3500):
             parts = [(0, body)]
         else:
-            parts = [(p.metadata["start_index"], p.page_content) for p in long_splitter.create_documents([body])]
+            parts = [
+                (p.metadata["start_index"], p.page_content)
+                for p in long_splitter.create_documents([body])
+            ]
         carry = None  # номер строки заголовка, оставшегося без текста
         for offset, part in parts:
             first = start + body.count("\n", 0, max(offset, 0)) + 1
             last = first + part.count("\n")
-            if all(line.lstrip().startswith("#") for line in part.splitlines() if line.strip()):
-                carry = carry or first  # один заголовок — не чанк: приклеим к следующему куску
+            if all(
+                line.lstrip().startswith("#")
+                for line in part.splitlines()
+                if line.strip()
+            ):
+                carry = (
+                    carry or first
+                )  # один заголовок — не чанк: приклеим к следующему куску
                 continue
             if carry:
                 first, carry = carry, None
             text_part = "\n".join(lines[first - 1 : last]).strip("\n")
-            chunks.append({"heading": heading, "start": first, "end": last, "text": text_part})
+            chunks.append(
+                {"heading": heading, "start": first, "end": last, "text": text_part}
+            )
     return chunks
 
 
@@ -234,8 +257,13 @@ def make_chunks(source: str, rel: str, text: str) -> list[tuple[str, str, dict]]
     result = []
     if rel.lower().endswith(".py"):
         for c in docstring_chunks(text):
-            meta = {"source": source, "path": rel, "heading": f"{c['symbol']} (docstring)",
-                    "lines": str(c["line"]), "symbol": c["symbol"]}
+            meta = {
+                "source": source,
+                "path": rel,
+                "heading": f"{c['symbol']} (docstring)",
+                "lines": str(c["line"]),
+                "symbol": c["symbol"],
+            }
             result.append((c["text"], f"{rel}, {c['symbol']}: {c['text']}", meta))
     elif rel.lower().endswith(".md"):
         for c in split_markdown(text):
@@ -271,14 +299,20 @@ def _client(s: AISettings, create: bool = False):
     import chromadb
     from chromadb.config import Settings
 
-    return chromadb.PersistentClient(path=str(path), settings=Settings(anonymized_telemetry=False))
+    return chromadb.PersistentClient(
+        path=str(path), settings=Settings(anonymized_telemetry=False)
+    )
 
 
-def build_index(s: AISettings, assistant_root: Path = ASSISTANT_ROOT, log=print) -> dict:
+def build_index(
+    s: AISettings, assistant_root: Path = ASSISTANT_ROOT, log=print
+) -> dict:
     """Собрать индекс заново: файлы -> чанки -> эмбеддинги -> коллекция ChromaDB."""
     backend_root = Path(s.ai_repo_root).resolve()
     if _index_path(s).is_relative_to(backend_root):
-        raise ValueError("индекс не может лежать в репозитории бэкенда: поправьте AI_INDEX_DIR")
+        raise ValueError(
+            "индекс не может лежать в репозитории бэкенда: поправьте AI_INDEX_DIR"
+        )
     items, files, secrets = [], [], 0
     for source, rel, path in collect_files(s, assistant_root):
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -315,7 +349,9 @@ def build_index(s: AISettings, assistant_root: Path = ASSISTANT_ROOT, log=print)
             embeddings=vectors,
         )
         log(f"  embedded {min(i + EMBED_BATCH, len(items))}/{len(items)}")
-    collection.modify(metadata={**meta, "built_at": datetime.now(UTC).isoformat(timespec="seconds")})
+    collection.modify(
+        metadata={**meta, "built_at": datetime.now(UTC).isoformat(timespec="seconds")}
+    )
     return {"files": files, "chunks": len(items), "skipped_secrets": secrets}
 
 
@@ -328,7 +364,10 @@ def search_docs(query: str, s: AISettings, top_k: int | None = None) -> str:
     """Ближайшие по смыслу фрагменты документации; три состояния ответа."""
     q = query.strip() if isinstance(query, str) else ""
     if not 3 <= len(q) <= 300:
-        return _fail("запрос должен быть от 3 до 300 символов", hint="сформулируй вопрос одной фразой")
+        return _fail(
+            "запрос должен быть от 3 до 300 символов",
+            hint="сформулируй вопрос одной фразой",
+        )
     if top_k is None:
         top_k = s.ai_search_top_k
     if isinstance(top_k, bool):
@@ -336,7 +375,9 @@ def search_docs(query: str, s: AISettings, top_k: int | None = None) -> str:
     try:
         top_k = max(1, min(int(top_k), TOP_K_LIMIT))
     except (TypeError, ValueError):
-        return _fail(f"top_k должен быть целым числом от 1 до {TOP_K_LIMIT}, получено {top_k!r}")
+        return _fail(
+            f"top_k должен быть целым числом от 1 до {TOP_K_LIMIT}, получено {top_k!r}"
+        )
 
     not_built = _fail(
         "индекс документации не построен",
@@ -367,7 +408,10 @@ def search_docs(query: str, s: AISettings, top_k: int | None = None) -> str:
             )
         count = collection.count()
     except Exception as exc:  # noqa: BLE001
-        return _fail(f"индекс не удалось прочитать: {exc.__class__.__name__}", hint="перестройте индекс командой build")
+        return _fail(
+            f"индекс не удалось прочитать: {exc.__class__.__name__}",
+            hint="перестройте индекс командой build",
+        )
     if count == 0:
         return not_built
 
@@ -386,10 +430,15 @@ def search_docs(query: str, s: AISettings, top_k: int | None = None) -> str:
             include=["documents", "metadatas", "distances"],
         )
     except Exception as exc:  # noqa: BLE001
-        return _fail(f"поиск в индексе не выполнен: {exc.__class__.__name__}", hint="перестройте индекс командой build")
+        return _fail(
+            f"поиск в индексе не выполнен: {exc.__class__.__name__}",
+            hint="перестройте индекс командой build",
+        )
 
     found = []
-    for doc, meta, dist in zip(result["documents"][0], result["metadatas"][0], result["distances"][0]):
+    for doc, meta, dist in zip(
+        result["documents"][0], result["metadatas"][0], result["distances"][0]
+    ):
         if dist <= s.ai_search_max_distance:
             found.append({**meta, "text": doc, "distance": round(dist, 3)})
     matches = found[:top_k]
@@ -445,10 +494,14 @@ def _eval(s: AISettings, extra: list[str]) -> None:
     questions = _design_questions(ASSISTANT_ROOT / "docs" / "rag-design.md")
     questions += [(q, "посторонний / нет в документации") for q in extra]
     if not questions:
-        print("Нет вопросов: таблица «Проверочные вопросы» в docs/rag-design.md пуста, в командной строке их тоже нет.")
+        print(
+            "Нет вопросов: таблица «Проверочные вопросы» в docs/rag-design.md пуста, в командной строке их тоже нет."
+        )
         return
     raw = s.model_copy(update={"ai_search_max_distance": 2.0})
-    print("| # | Вопрос | Где ответ (схема) | 1 | 2 | 3 | 4–5 | Нужный: место 1–5 или нет |")
+    print(
+        "| # | Вопрос | Где ответ (схема) | 1 | 2 | 3 | 4–5 | Нужный: место 1–5 или нет |"
+    )
     print("|---|---|---|---|---|---|---|---|")
     for n, (question, where) in enumerate(questions, 1):
         answer = json.loads(search_docs(question, raw, top_k=TOP_K_LIMIT))
@@ -480,17 +533,29 @@ def main(argv: list[str]) -> int:
             stat = by_source.setdefault(source, [0, 0])
             stat[0] += 1
             stat[1] += n
-        parts = ", ".join(f"{src} {f} files / {c} chunks" for src, (f, c) in sorted(by_source.items()))
-        print(f"indexed: {len(summary['files'])} files, {summary['chunks']} chunks ({parts})")
+        parts = ", ".join(
+            f"{src} {f} files / {c} chunks" for src, (f, c) in sorted(by_source.items())
+        )
+        print(
+            f"indexed: {len(summary['files'])} files, {summary['chunks']} chunks ({parts})"
+        )
         print(f"skipped by secret check: {summary['skipped_secrets']} chunks")
         return 0
     if command == "ask" and len(argv) > 1:
-        print(json.dumps(json.loads(search_docs(" ".join(argv[1:]), s)), ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                json.loads(search_docs(" ".join(argv[1:]), s)),
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
         return 0
     if command == "eval":
         _eval(s, argv[1:])
         return 0
-    print('usage: python -m ai.tools.rag_pipeline build | ask "вопрос" | eval ["посторонний вопрос" ...]')
+    print(
+        'usage: python -m ai.tools.rag_pipeline build | ask "вопрос" | eval ["посторонний вопрос" ...]'
+    )
     return 2
 
 

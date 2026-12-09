@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str | None = Field(default=None, min_length=1)
+    database_url: str = Field(min_length=1)
     app_env: Literal["dev", "prod"] = "dev"
     db_connect_timeout: int = Field(default=3, ge=1, le=60)
 
@@ -14,6 +14,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
 

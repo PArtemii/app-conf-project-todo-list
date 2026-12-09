@@ -66,7 +66,9 @@ class CrewResult(BaseModel):
     """Итог последней задачи Crew: минимум курса, таблица раздела 2 docs/result-contract.md."""
 
     search_status: Literal["found", "not_found", "tool_error"]
-    test_file: str = Field(pattern=r"^(generated/test_[A-Za-z0-9_]+\.py)?$")  # пустая, если теста нет
+    test_file: str = Field(
+        pattern=r"^(generated/test_[A-Za-z0-9_]+\.py)?$"
+    )  # пустая, если теста нет
     test_cases: list[GeneratedTest] = Field(max_length=3)
     linter_result: str
     note: str = Field(min_length=1)
@@ -80,7 +82,9 @@ def _file_problems(test_file: str, started: float, root: Path) -> list[str]:
     except (OSError, ValueError):  # нет файла; не путь, а текст теста
         return [f"файла {test_file[:80]} нет на диске"]
     if modified < started:
-        return [f"файл {test_file} не записан в этом запуске: write_generated его не менял"]
+        return [
+            f"файл {test_file} не записан в этом запуске: write_generated его не менял"
+        ]
     return []
 
 
@@ -96,7 +100,9 @@ def _fresh_tests(started: float, root: Path) -> list[str]:
     return fresh
 
 
-def check_result(result: CrewResult, schema: dict, started: float, root: Path | None = None) -> list[str]:
+def check_result(
+    result: CrewResult, schema: dict, started: float, root: Path | None = None
+) -> list[str]:
     """Проверки кодом -> список нарушений; пустой список — проверки пройдены."""
     root = Path(root) if root is not None else assistant_root()
     problems: list[str] = []
@@ -113,7 +119,9 @@ def check_result(result: CrewResult, schema: dict, started: float, root: Path | 
         problems.extend(_file_problems(result.test_file, started, root))
     if result.search_status != "found":
         for name in _fresh_tests(started, root):
-            problems.append(f"search_status {result.search_status}, а файл {name} записан в этом запуске")
+            problems.append(
+                f"search_status {result.search_status}, а файл {name} записан в этом запуске"
+            )
     # TODO по вашему контракту: строки «отказ кода» из столбца «Что при нарушении».
     return problems
 
@@ -137,18 +145,29 @@ def run_and_check(
         result = kickoff()
     except TimeoutError:
         limit = f" в {timeout_s} с" if timeout_s else ""
-        return _refuse(f"Crew не уложилась{limit} на задачу агента", "результат не получен.")
+        return _refuse(
+            f"Crew не уложилась{limit} на задачу агента", "результат не получен."
+        )
     except ValidationError as exc:
         fields = "; ".join(
-            f"{'.'.join(str(part) for part in error['loc']) or 'итог'}: {error['msg']}" for error in exc.errors()
+            f"{'.'.join(str(part) for part in error['loc']) or 'итог'}: {error['msg']}"
+            for error in exc.errors()
         )
-        return _refuse("Отказ формата", f"итог не прошёл проверку контракта ({fields}).")
+        return _refuse(
+            "Отказ формата", f"итог не прошёл проверку контракта ({fields})."
+        )
     except converter_errors as exc:
-        return _refuse("Отказ формата", f"итог не удалось привести к контракту ({exc.__class__.__name__}).")
+        return _refuse(
+            "Отказ формата",
+            f"итог не удалось привести к контракту ({exc.__class__.__name__}).",
+        )
     except Exception as exc:  # noqa: BLE001 — граница запуска: LLM недоступна, обрыв соединения
         return _refuse("Сбой запуска", f"{exc.__class__.__name__}: {str(exc)[:300]}")
     if result.pydantic is None:
-        return _refuse("Отказ формата", f"итог не разобран, объекта нет. Текст итога: {str(result.raw)[:500]}")
+        return _refuse(
+            "Отказ формата",
+            f"итог не разобран, объекта нет. Текст итога: {str(result.raw)[:500]}",
+        )
     problems = check_result(result.pydantic, schema, started, root)
     if problems:
         print(result.pydantic.model_dump_json(indent=2))

@@ -38,7 +38,9 @@ def test_call_error_prints_scenarios(argv, capsys):
     assert "generate-tests" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("argv", [["ai", "generate-tests"], ["ai", "generate-tests", "  "]])
+@pytest.mark.parametrize(
+    "argv", [["ai", "generate-tests"], ["ai", "generate-tests", "  "]]
+)
 def test_task_is_required(argv, fake_crew):
     assert main(argv) == 2
     fake_crew.assert_not_called()
