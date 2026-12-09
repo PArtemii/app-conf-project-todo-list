@@ -44,7 +44,9 @@ def good_data(**changes):
 def root(tmp_path):
     """Корень помощника: файл теста записан только что."""
     (tmp_path / "generated").mkdir()
-    (tmp_path / "generated" / "test_version.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+    (tmp_path / "generated" / "test_version.py").write_text(
+        "def test_x():\n    pass\n", encoding="utf-8"
+    )
     return tmp_path
 
 
@@ -69,7 +71,9 @@ def test_good_result_has_no_problems(root):
 
 
 def no_test_data(status="not_found", test_file=""):
-    return good_data(search_status=status, test_file=test_file, test_cases=[], note="Эндпоинта нет.")
+    return good_data(
+        search_status=status, test_file=test_file, test_cases=[], note="Эндпоинта нет."
+    )
 
 
 def make_old(root):
@@ -84,7 +88,9 @@ def test_empty_result_when_no_test_is_valid(root, status):
     assert problems_of(no_test_data(status), root) == []
 
 
-@pytest.mark.parametrize("field", ["search_status", "test_file", "test_cases", "linter_result", "note"])
+@pytest.mark.parametrize(
+    "field", ["search_status", "test_file", "test_cases", "linter_result", "note"]
+)
 def test_result_fields_are_required(field):
     data = good_data()
     del data[field]
@@ -92,7 +98,9 @@ def test_result_fields_are_required(field):
         CrewResult.model_validate(data)
 
 
-@pytest.mark.parametrize("field", ["name", "method", "path", "expected_status", "expected_fields", "source"])
+@pytest.mark.parametrize(
+    "field", ["name", "method", "path", "expected_status", "expected_fields", "source"]
+)
 def test_case_fields_are_required(field):
     case = good_case()
     del case[field]
@@ -115,7 +123,9 @@ def test_types_and_literals_rejected_by_format(bad):
 
 
 def test_status_as_number_string_is_converted():
-    result = CrewResult.model_validate(good_data(test_cases=[good_case(expected_status="200")]))
+    result = CrewResult.model_validate(
+        good_data(test_cases=[good_case(expected_status="200")])
+    )
     assert result.test_cases[0].expected_status == 200
 
 
@@ -142,14 +152,21 @@ def test_old_file_is_not_a_result(root):
 
 
 @pytest.mark.parametrize("status", ["not_found", "tool_error"])
-@pytest.mark.parametrize("test_file", ["", TEST_FILE], ids=["test_file_empty", "test_file_filled"])
+@pytest.mark.parametrize(
+    "test_file", ["", TEST_FILE], ids=["test_file_empty", "test_file_filled"]
+)
 def test_fresh_file_without_found_is_rejected(root, status, test_file):
     problems = problems_of(no_test_data(status, test_file), root)
-    assert any(status in problem and "записан в этом запуске" in problem for problem in problems)
+    assert any(
+        status in problem and "записан в этом запуске" in problem
+        for problem in problems
+    )
 
 
 def test_fresh_file_with_found_is_not_rejected(root):
-    assert not any("search_status" in problem for problem in problems_of(good_data(), root))
+    assert not any(
+        "search_status" in problem for problem in problems_of(good_data(), root)
+    )
 
 
 class ConverterFailure(Exception):
@@ -162,7 +179,9 @@ def kickoff_writing(data, root):
     def kickoff():
         later = time.time() + 5
         os.utime(root / TEST_FILE, (later, later))
-        return SimpleNamespace(pydantic=CrewResult.model_validate(data), raw="сырой текст")
+        return SimpleNamespace(
+            pydantic=CrewResult.model_validate(data), raw="сырой текст"
+        )
 
     return kickoff
 
@@ -206,18 +225,27 @@ def test_run_fresh_file_without_found_returns_1(root, capsys):
 
 def test_run_old_file_without_found_returns_0(root, capsys):
     make_old(root)
-    result = SimpleNamespace(pydantic=CrewResult.model_validate(no_test_data()), raw="сырой текст")
+    result = SimpleNamespace(
+        pydantic=CrewResult.model_validate(no_test_data()), raw="сырой текст"
+    )
     assert run_and_check(lambda: result, SCHEMA, root=root) == 0
     assert "Отказ" not in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
     "error",
-    [validation_error(), ConverterFailure("конвертер не справился"), TimeoutError(), RuntimeError("Task execution failed")],
+    [
+        validation_error(),
+        ConverterFailure("конвертер не справился"),
+        TimeoutError(),
+        RuntimeError("Task execution failed"),
+    ],
     ids=["validation", "converter", "timeout", "llm"],
 )
 def test_run_exceptions_become_message(root, capsys, error):
-    code = run_and_check(kickoff_raising(error), SCHEMA, root=root, converter_errors=(ConverterFailure,))
+    code = run_and_check(
+        kickoff_raising(error), SCHEMA, root=root, converter_errors=(ConverterFailure,)
+    )
     assert code == 1
     out = capsys.readouterr().out
     assert "Файл в generated/" in out

@@ -44,23 +44,31 @@ MAX_SUMMARY_CHARS = 6000  # потолок сводки: у Ollama на ноут
 HTTP_METHODS = ("get", "post", "put", "patch", "delete")  # методы контракта результата
 
 
-def fetch_schema(s: AISettings, transport: httpx.BaseTransport | None = None) -> tuple[dict | None, str | None]:
+def fetch_schema(
+    s: AISettings, transport: httpx.BaseTransport | None = None
+) -> tuple[dict | None, str | None]:
     """Полная схема со стенда -> (схема, None) или (None, JSON ошибки)."""
     url = s.ai_backend_url.rstrip("/") + SCHEMA_PATH
     timeout = httpx.Timeout(READ_TIMEOUT_S, connect=CONNECT_TIMEOUT_S)
     error = ""
-    with httpx.Client(timeout=timeout, transport=transport, trust_env=False) as client:  # без прокси окружения
+    with httpx.Client(
+        timeout=timeout, transport=transport, trust_env=False
+    ) as client:  # без прокси окружения
         for attempt in range(1, MAX_ATTEMPTS + 1):
             if attempt > 1:
                 time.sleep(RETRY_PAUSE_S)
             try:
                 response = client.get(url)
             except (httpx.InvalidURL, httpx.UnsupportedProtocol):
-                return None, _fail("адрес стенда в AI_BACKEND_URL неверный: нужен вид http://127.0.0.1:8000")
+                return None, _fail(
+                    "адрес стенда в AI_BACKEND_URL неверный: нужен вид http://127.0.0.1:8000"
+                )
             except httpx.ReadTimeout:
                 error = f"стенд не ответил за {READ_TIMEOUT_S:g} с: схема не получена"
                 continue
-            except httpx.TransportError:  # отказ в подключении, таймаут подключения, обрыв
+            except (
+                httpx.TransportError
+            ):  # отказ в подключении, таймаут подключения, обрыв
                 error = "стенд не отвечает: схема не получена; стенд поднимает человек"
                 continue
             if response.status_code == 404:
@@ -69,12 +77,16 @@ def fetch_schema(s: AISettings, transport: httpx.BaseTransport | None = None) ->
                 error = f"стенд ответил {response.status_code}: схема не получена"
                 continue
             if response.status_code != 200:
-                return None, _fail(f"стенд ответил {response.status_code}: схема не получена")
+                return None, _fail(
+                    f"стенд ответил {response.status_code}: схема не получена"
+                )
             try:
                 schema = response.json()
             except (ValueError, RecursionError):
                 return None, _fail("по адресу схемы ответ не JSON: проверьте порт")
-            if not isinstance(schema, dict) or not isinstance(schema.get("paths"), dict):
+            if not isinstance(schema, dict) or not isinstance(
+                schema.get("paths"), dict
+            ):
                 return None, _fail("по адресу схемы не OpenAPI-схема: проверьте порт")
             return schema, None
     return None, _fail(error)
@@ -130,7 +142,9 @@ def _request_body(operation: dict, schema: dict) -> dict | None:
     media = content.get("application/json") or next(iter(content.values()), {})
     model = _resolve(media.get("schema") if isinstance(media, dict) else None, schema)
     required = model.get("required", [])
-    properties = model.get("properties") if isinstance(model.get("properties"), dict) else {}
+    properties = (
+        model.get("properties") if isinstance(model.get("properties"), dict) else {}
+    )
     return {
         "required": bool(body.get("required", False)),
         "fields": [
@@ -155,10 +169,19 @@ def summarize_schema(schema: dict, max_chars: int = MAX_SUMMARY_CHARS) -> dict:
                         "path": path,
                         "parameters": _parameters(path_item, operation, schema),
                         "request_body": _request_body(operation, schema),
-                        "responses": sorted(str(code) for code in operation.get("responses", {})),
+                        "responses": sorted(
+                            str(code) for code in operation.get("responses", {})
+                        ),
                     }
                 )
-    kept, size = [], len(json.dumps({"total_operations": len(operations), "returned": 0, "truncated": True}))
+    kept, size = (
+        [],
+        len(
+            json.dumps(
+                {"total_operations": len(operations), "returned": 0, "truncated": True}
+            )
+        ),
+    )
     for item in operations:
         size += len(json.dumps(item, ensure_ascii=False)) + 2
         if size > max_chars:
@@ -172,7 +195,9 @@ def summarize_schema(schema: dict, max_chars: int = MAX_SUMMARY_CHARS) -> dict:
     }
 
 
-def get_openapi_schema(s: AISettings, transport: httpx.BaseTransport | None = None) -> str:
+def get_openapi_schema(
+    s: AISettings, transport: httpx.BaseTransport | None = None
+) -> str:
     """Ответ Tool: сводка схемы стенда или ошибка в едином формате."""
     schema, err = fetch_schema(s, transport=transport)
     if err:
@@ -180,7 +205,9 @@ def get_openapi_schema(s: AISettings, transport: httpx.BaseTransport | None = No
     try:
         return _ok(**summarize_schema(schema))
     except (AttributeError, TypeError, ValueError, RecursionError):
-        return _fail("схему не удалось разобрать: проверьте, что по адресу стенда отвечает нужное приложение")
+        return _fail(
+            "схему не удалось разобрать: проверьте, что по адресу стенда отвечает нужное приложение"
+        )
 
 
 # ---------------------------------------------------------------------------

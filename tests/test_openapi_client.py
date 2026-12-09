@@ -26,14 +26,28 @@ SCHEMA = {
                 "operationId": "create_note_notes_post",
                 "requestBody": {
                     "required": True,
-                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/NoteIn"}}},
+                    "content": {
+                        "application/json": {
+                            "schema": {"$ref": "#/components/schemas/NoteIn"}
+                        }
+                    },
                 },
-                "responses": {"201": {"description": "Created"}, "422": {"description": "Invalid"}},
+                "responses": {
+                    "201": {"description": "Created"},
+                    "422": {"description": "Invalid"},
+                },
             }
         },
         "/notes/{note_id}": {
             "delete": {
-                "parameters": [{"name": "note_id", "in": "path", "required": True, "schema": {"type": "integer"}}],
+                "parameters": [
+                    {
+                        "name": "note_id",
+                        "in": "path",
+                        "required": True,
+                        "schema": {"type": "integer"},
+                    }
+                ],
                 "responses": {"204": {"description": "Deleted"}},
             }
         },
@@ -43,7 +57,10 @@ SCHEMA = {
             "NoteIn": {
                 "type": "object",
                 "required": ["title"],
-                "properties": {"title": {"type": "string"}, "text": {"type": "string", "default": ""}},
+                "properties": {
+                    "title": {"type": "string"},
+                    "text": {"type": "string", "default": ""},
+                },
             }
         }
     },
@@ -97,8 +114,10 @@ def test_address_from_settings(s):
 def test_tool_has_no_arguments(s):
     """Подставной модуль вместо crewai.tools: CrewAI тесты не загружают."""
     fake = types.ModuleType("crewai.tools")
-    fake.tool = lambda name: (lambda function: function)
-    with mock.patch.dict(sys.modules, {"crewai": types.ModuleType("crewai"), "crewai.tools": fake}):
+    fake.tool = lambda name: lambda function: function
+    with mock.patch.dict(
+        sys.modules, {"crewai": types.ModuleType("crewai"), "crewai.tools": fake}
+    ):
         tools = oc.crewai_tools(s)
     assert len(tools) == 1
     assert list(inspect.signature(tools[0]).parameters) == []
@@ -112,7 +131,10 @@ def test_tool_has_no_arguments(s):
         (lambda request: httpx.Response(404), 1),  # С3: схема отключена
         (lambda request: httpx.Response(500), oc.MAX_ATTEMPTS),  # С4
         (lambda request: httpx.Response(200, text="<html>не схема</html>"), 1),  # С5
-        (lambda request: httpx.Response(200, json={"status": "ok"}), 1),  # JSON, но не OpenAPI
+        (
+            lambda request: httpx.Response(200, json={"status": "ok"}),
+            1,
+        ),  # JSON, но не OpenAPI
     ],
 )
 def test_failure_is_message_with_right_attempts(s, answer, attempts):
@@ -132,23 +154,44 @@ def test_success_after_retry(s):
 
 def test_summary_fields():
     summary = oc.summarize_schema(SCHEMA)
-    assert (summary["total_operations"], summary["returned"], summary["truncated"]) == (2, 2, False)
+    assert (summary["total_operations"], summary["returned"], summary["truncated"]) == (
+        2,
+        2,
+        False,
+    )
     post, delete = summary["operations"]
-    assert (post["method"], post["path"], post["responses"]) == ("POST", "/notes", ["201", "422"])
+    assert (post["method"], post["path"], post["responses"]) == (
+        "POST",
+        "/notes",
+        ["201", "422"],
+    )
     assert post["request_body"]["required"] is True
-    assert {"name": "title", "type": "string", "required": True} in post["request_body"]["fields"]
+    assert {"name": "title", "type": "string", "required": True} in post[
+        "request_body"
+    ]["fields"]
     assert delete["path"] == "/notes/{note_id}"
-    assert delete["parameters"] == [{"name": "note_id", "in": "path", "required": True, "type": "integer"}]
+    assert delete["parameters"] == [
+        {"name": "note_id", "in": "path", "required": True, "type": "integer"}
+    ]
 
 
 def test_summary_has_no_text_of_schema():
     text = json.dumps(oc.summarize_schema(SCHEMA), ensure_ascii=False)
-    for word in ("SECRET-DESCRIPTION", "description", "Create Note", "components", "create_note_notes_post"):
+    for word in (
+        "SECRET-DESCRIPTION",
+        "description",
+        "Create Note",
+        "components",
+        "create_note_notes_post",
+    ):
         assert word not in text
 
 
 def test_large_schema_is_truncated_whole_operations(s):
-    many = {f"/items/{i:04d}": {"get": {"responses": {"200": {"description": "ok"}}}} for i in range(500)}
+    many = {
+        f"/items/{i:04d}": {"get": {"responses": {"200": {"description": "ok"}}}}
+        for i in range(500)
+    }
     transport, _ = stand(lambda request: httpx.Response(200, json={"paths": many}))
     text = oc.get_openapi_schema(s, transport=transport)
     answer = json.loads(text)  # JSON не порван

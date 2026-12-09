@@ -45,7 +45,9 @@ from ai.config import AISettings
 
 def _fail(message: str, **extra) -> str:
     """Единый формат ошибки, который вернётся агенту."""
-    return json.dumps({"status": "error", "message": message, **extra}, ensure_ascii=False)
+    return json.dumps(
+        {"status": "error", "message": message, **extra}, ensure_ascii=False
+    )
 
 
 def _ok(**fields) -> str:
@@ -58,7 +60,9 @@ def _split(value: str) -> list[str]:
     return [part.strip() for part in value.split(",") if part.strip()]
 
 
-def _as_int(value, name: str, default: int, low: int, high: int) -> tuple[int | None, str | None]:
+def _as_int(
+    value, name: str, default: int, low: int, high: int
+) -> tuple[int | None, str | None]:
     """Число из аргумента модели: не число -> ошибка, вне диапазона -> к границе."""
     if value is None:
         return default, None
@@ -67,7 +71,9 @@ def _as_int(value, name: str, default: int, low: int, high: int) -> tuple[int | 
     try:
         number = int(value)
     except (TypeError, ValueError):
-        return None, _fail(f"{name} должен быть целым числом от {low} до {high}, получено {value!r}")
+        return None, _fail(
+            f"{name} должен быть целым числом от {low} до {high}, получено {value!r}"
+        )
     return max(low, min(number, high)), None
 
 
@@ -79,7 +85,9 @@ def _as_int(value, name: str, default: int, low: int, high: int) -> tuple[int | 
 def is_denied(rel: PurePosixPath | Path, globs: list[str]) -> bool:
     """Компонент относительного пути совпал с шаблоном AI_DENY_GLOBS (без учёта регистра)."""
     return any(
-        fnmatch.fnmatchcase(part.lower(), glob.lower()) for part in rel.parts for glob in globs
+        fnmatch.fnmatchcase(part.lower(), glob.lower())
+        for part in rel.parts
+        for glob in globs
     )
 
 
@@ -92,14 +100,18 @@ def check_path(path: str, s: AISettings) -> tuple[Path | None, str | None]:
     )
     # 1. До обращения к диску: пустой, нулевой байт, абсолютный, с диском, UNC.
     if not isinstance(path, str) or not path.strip() or "\x00" in path:
-        return None, _fail("пустой или недопустимый путь", hint="путь относительно корня репозитория")
+        return None, _fail(
+            "пустой или недопустимый путь", hint="путь относительно корня репозитория"
+        )
     if PureWindowsPath(path).anchor or PurePosixPath(path).is_absolute():
         return None, outside
     # 2. Нормализация: раскрываются .., символические ссылки и junction.
     try:
         candidate = (root / path).resolve()
     except (OSError, ValueError, RuntimeError):
-        return None, _fail("путь не удалось разобрать", hint="путь относительно корня репозитория")
+        return None, _fail(
+            "путь не удалось разобрать", hint="путь относительно корня репозитория"
+        )
     # 3. Граница корня.
     if not candidate.is_relative_to(root):
         return None, outside
@@ -143,7 +155,9 @@ def iter_files(start: Path, root: Path, s: AISettings, name_glob: str):
 # ---------------------------------------------------------------------------
 
 
-def read_file(path: str, s: AISettings, start_line: int = 1, max_lines: int = 200) -> str:
+def read_file(
+    path: str, s: AISettings, start_line: int = 1, max_lines: int = 200
+) -> str:
     """Фрагмент текстового файла с номерами строк."""
     root = Path(s.ai_repo_root).resolve()
     target, err = check_path(path, s)
@@ -156,19 +170,26 @@ def read_file(path: str, s: AISettings, start_line: int = 1, max_lines: int = 20
     if err:
         return err
     if not target.exists():
-        return _fail("файл не найден", hint="найди правильный путь через search_codebase")
+        return _fail(
+            "файл не найден", hint="найди правильный путь через search_codebase"
+        )
     if target.is_dir():
-        return _fail("это каталог, а не файл", hint="найди файл через search_codebase с параметром path")
+        return _fail(
+            "это каталог, а не файл",
+            hint="найди файл через search_codebase с параметром path",
+        )
 
     # Защита от чтения бинарных файлов (требование вашей v2.1)
     try:
         with open(target, "rb") as f:
             chunk = f.read(8192)
             if b"\x00" in chunk:
-                return _fail("файл не текстовый", hint="инструмент работает только с исходным кодом")
+                return _fail(
+                    "файл не текстовый",
+                    hint="инструмент работает только с исходным кодом",
+                )
     except OSError:
         return _fail("файл не удалось прочитать")
-
 
     try:
         text = target.read_text(encoding="utf-8", errors="replace")
@@ -213,7 +234,10 @@ def search_codebase(
     if kind not in ("text", "symbol"):
         return _fail("kind должен быть text или symbol")
     if kind == "text" and not 3 <= len(q) <= 100:
-        return _fail("запрос слишком короткий или длинный", hint="передай имя функции, класса или переменной целиком")
+        return _fail(
+            "запрос слишком короткий или длинный",
+            hint="передай имя функции, класса или переменной целиком",
+        )
     if kind == "symbol" and not q.isidentifier():
         return _fail("для kind=symbol нужно одно имя функции или класса")
     if (
@@ -222,7 +246,9 @@ def search_codebase(
         or len(path_glob) > 50
         or any(bad in path_glob for bad in ("/", "\\", "..", ":"))
     ):
-        return _fail("path_glob — только шаблон имени файла", hint="подкаталог передай в path")
+        return _fail(
+            "path_glob — только шаблон имени файла", hint="подкаталог передай в path"
+        )
     max_results, err = _as_int(max_results, "max_results", 20, 1, 50)
     if err:
         return err
@@ -254,18 +280,27 @@ def search_codebase(
             except (SyntaxError, ValueError):
                 continue  # TODO по вашей v2: считать такие файлы в "skipped"
             for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == q:
+                if (
+                    isinstance(
+                        node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+                    )
+                    and node.name == q
+                ):
                     total += 1
                     if len(matches) < max_results:
                         keyword = "class" if isinstance(node, ast.ClassDef) else "def"
-                        matches.append({"path": rel, "line": node.lineno, "kind": keyword})
+                        matches.append(
+                            {"path": rel, "line": node.lineno, "kind": keyword}
+                        )
         else:
             for number, line in enumerate(text.splitlines(), 1):
                 if q in line:
                     total += 1
                     if len(matches) < max_results:
                         # TODO по вашей v2: 200 символов вокруг фрагмента, а не от начала строки.
-                        matches.append({"path": rel, "line": number, "text": line.strip()[:200]})
+                        matches.append(
+                            {"path": rel, "line": number, "text": line.strip()[:200]}
+                        )
     # TODO по вашей v2 (каждый случай — проверка здесь и тест на неё):
     # - слишком общий запрос: total больше 500 -> ok, matches пустой,
     #   hint «запрос слишком общий: найдено N совпадений, уточни запрос»;
@@ -281,11 +316,13 @@ def search_codebase(
             truncated=True,
             timed_out=timed_out,
             matches=[],
-            hint="запрос слишком общий: найдено слишком много совпадений, уточни запрос"
+            hint="запрос слишком общий: найдено слишком много совпадений, уточни запрос",
         )
 
     extra = {}
-    if total == 0:  # без подсказки модель отвечает «такого нет», не проверив весь репозиторий
+    if (
+        total == 0
+    ):  # без подсказки модель отвечает «такого нет», не проверив весь репозиторий
         if path_glob != "*.py" or path.strip() not in (".", ""):
             extra["hint"] = (
                 "ничего не найдено в этой части репозитория: повтори с path='.' и "
@@ -322,7 +359,9 @@ def _ruff_config_in(directory: Path) -> Path | None:
             return directory / name
     pyproject = directory / "pyproject.toml"
     try:
-        if pyproject.is_file() and "[tool.ruff" in pyproject.read_text(encoding="utf-8", errors="replace"):
+        if pyproject.is_file() and "[tool.ruff" in pyproject.read_text(
+            encoding="utf-8", errors="replace"
+        ):
             return pyproject
     except OSError:
         return None
@@ -367,7 +406,9 @@ def run_linter(path: str, s: AISettings, max_findings: int = 30) -> str:
         is_generated,
     )
 
-    generated = is_generated(path)  # путь generated/... — корень помощника, а не бэкенда
+    generated = is_generated(
+        path
+    )  # путь generated/... — корень помощника, а не бэкенда
     if generated:
         s = generated_settings(s)
     root = Path(s.ai_repo_root).resolve()
@@ -378,7 +419,9 @@ def run_linter(path: str, s: AISettings, max_findings: int = 30) -> str:
     if err:
         return err
     if not target.exists():  # иначе ruff вернёт код 1 и «замечание» E902
-        return _fail("файл или каталог не найден", hint="найди путь через search_codebase")
+        return _fail(
+            "файл или каталог не найден", hint="найди путь через search_codebase"
+        )
     rel = target.relative_to(root).as_posix() or "."
     ruff = _ruff_bin()
     if ruff is None:
@@ -421,10 +464,14 @@ def run_linter(path: str, s: AISettings, max_findings: int = 30) -> str:
     try:
         data = json.loads(result.stdout)
     except json.JSONDecodeError:
-        return _fail("не удалось разобрать вывод ruff", head=(result.stdout or stderr)[:300])
+        return _fail(
+            "не удалось разобрать вывод ruff", head=(result.stdout or stderr)[:300]
+        )
 
     findings = []
-    resolved: dict[str, Path | None] = {}  # файлов мало, находок много: resolve() — раз на файл
+    resolved: dict[
+        str, Path | None
+    ] = {}  # файлов мало, находок много: resolve() — раз на файл
     for item in data:
         filename = item.get("filename")
         rel_file = None
@@ -497,7 +544,11 @@ def crewai_tools(s: AISettings | None = None) -> list:
 
     @tool("search_codebase")
     def search_codebase_tool(
-        query: str, kind: str = "text", path: str = ".", path_glob: str = "*.py", max_results: int = 20
+        query: str,
+        kind: str = "text",
+        path: str = ".",
+        path_glob: str = "*.py",
+        max_results: int = 20,
     ) -> str:
         """Ищет в файлах репозитория бэкенда. kind="text" — точная подстрока: где имя
         используется. kind="symbol" — где определена функция или класс с этим именем
@@ -516,7 +567,9 @@ def crewai_tools(s: AISettings | None = None) -> list:
             JSON-строка. Успех: {"status": "ok", "total_matches", "returned", "truncated",
             "matches": [{"path", "line", ...}]}. Ошибка: {"status": "error", "message", "hint"}.
         """
-        return search_codebase(query, s, kind=kind, path=path, path_glob=path_glob, max_results=max_results)
+        return search_codebase(
+            query, s, kind=kind, path=path, path_glob=path_glob, max_results=max_results
+        )
 
     @tool("run_linter")
     def run_linter_tool(path: str, max_findings: int = 30) -> str:

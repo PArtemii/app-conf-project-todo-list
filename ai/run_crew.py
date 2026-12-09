@@ -105,7 +105,7 @@ CODER_BACKSTORY = (
     "с тем же путём, по одному инструменту за шаг. Замечания есть — "
     "исправляешь и записываешь файл ещё раз, проверяешь ещё раз; больше двух проверок "
     "линтером не делаешь. В файле только тест, без кода его запуска (без блока "
-    "if __name__ == \"__main__\"): тест запускает человек."
+    'if __name__ == "__main__"): тест запускает человек.'
 )
 # Имя файла теста: generated/test_<латиница, цифры, _>.py — Кодер не видит crew-design.md.
 TEST_FILE = "generated/test_version.py"
@@ -136,7 +136,12 @@ def build_crew(task_text: str) -> Crew:
         backstory=RESEARCHER_BACKSTORY,
         # TODO по вашей архитектуре: Tools Исследователя из раздела 3
         # (первый Tool практики 1 — добавьте, если он там есть)
-        tools=[*schema_tools(), code["search_codebase"], code["read_file"], *docs_tools()],
+        tools=[
+            *schema_tools(),
+            code["search_codebase"],
+            code["read_file"],
+            *docs_tools(),
+        ],
         llm=get_llm(),  # у каждого агента свой объект LLM: иначе вызовы посчитаются дважды
         max_iter=5,
         max_execution_time=MAX_TASK_SECONDS,
@@ -191,7 +196,13 @@ def build_crew(task_text: str) -> Crew:
     # agents.append(reviewer)
     # tasks.append(review)
 
-    return Crew(agents=agents, tasks=tasks, process=Process.sequential, memory=False, verbose=True)
+    return Crew(
+        agents=agents,
+        tasks=tasks,
+        process=Process.sequential,
+        memory=False,
+        verbose=True,
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -207,7 +218,10 @@ def main(argv: list[str]) -> int:
     crew = build_crew(argv[1])
     started = time.monotonic()
     code = run_and_check(
-        crew.kickoff, schema, converter_errors=(ConverterError,), timeout_s=MAX_TASK_SECONDS
+        crew.kickoff,
+        schema,
+        converter_errors=(ConverterError,),
+        timeout_s=MAX_TASK_SECONDS,
     )
     minutes = (time.monotonic() - started) / 60
     calls = crew.calculate_usage_metrics().successful_requests

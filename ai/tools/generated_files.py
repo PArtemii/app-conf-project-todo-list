@@ -37,9 +37,13 @@ from ai.config import AISettings
 from ai.tools.code_tools import _fail, _ok, check_path
 
 GENERATED_DIR = "generated"  # каталог результата помощника, от корня помощника
-ASSISTANT_ROOT = Path(__file__).resolve().parents[2]  # ai/tools/generated_files.py -> корень
+ASSISTANT_ROOT = (
+    Path(__file__).resolve().parents[2]
+)  # ai/tools/generated_files.py -> корень
 MAX_CONTENT_CHARS = 20_000  # потолок размера одного файла теста, символов
-TEST_NAME = re.compile(r"test_[A-Za-z0-9_]+\.py")  # без «:» и пробелов: имя одинаково на всех ОС
+TEST_NAME = re.compile(
+    r"test_[A-Za-z0-9_]+\.py"
+)  # без «:» и пробелов: имя одинаково на всех ОС
 
 
 def _outside() -> str:
@@ -96,7 +100,9 @@ def write_generated(path: str, content: str, s: AISettings) -> str:
             hint="имя: test_, затем латинские буквы, цифры и _, в конце .py; без подкаталогов",
         )
     if not isinstance(content, str) or not content.strip():
-        return _fail("пустое содержимое файла", hint="передай в content полный текст теста")
+        return _fail(
+            "пустое содержимое файла", hint="передай в content полный текст теста"
+        )
     if len(content) > MAX_CONTENT_CHARS:
         return _fail(
             f"файл длиннее {MAX_CONTENT_CHARS} символов",
@@ -104,7 +110,11 @@ def write_generated(path: str, content: str, s: AISettings) -> str:
         )
     try:
         directory.mkdir(exist_ok=True)
-        target.write_text(content if content.endswith("\n") else content + "\n", encoding="utf-8", newline="\n")
+        target.write_text(
+            content if content.endswith("\n") else content + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
     except OSError as exc:
         return _fail(f"файл не удалось записать: {exc.__class__.__name__}")
     rel = target.relative_to(assistant_root()).as_posix()

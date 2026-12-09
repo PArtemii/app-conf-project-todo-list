@@ -31,7 +31,12 @@ MAX_LIMIT = 50
 # Мок-хранилище задач. В реальном проекте заменить на запрос к БД/API.
 _TASKS: list[dict[str, Any]] = [
     {"id": 1, "title": "Сделать отчёт", "priority": "high", "status": "todo"},
-    {"id": 2, "title": "Позвонить клиенту", "priority": "high", "status": "in_progress"},
+    {
+        "id": 2,
+        "title": "Позвонить клиенту",
+        "priority": "high",
+        "status": "in_progress",
+    },
     {"id": 3, "title": "Обновить документацию", "priority": "medium", "status": "todo"},
     {"id": 4, "title": "Починить баг #42", "priority": "high", "status": "done"},
     {"id": 5, "title": "Разобрать бэклог", "priority": "low", "status": "todo"},
@@ -46,7 +51,9 @@ def _fail(message: str) -> str:
 
 
 @tool("get_tasks_by_priority")
-def get_tasks_by_priority(priority: str, status: str = DEFAULT_STATUS, limit: int = DEFAULT_LIMIT) -> str:
+def get_tasks_by_priority(
+    priority: str, status: str = DEFAULT_STATUS, limit: int = DEFAULT_LIMIT
+) -> str:
     """Возвращает задачи с указанным приоритетом и статусом.
 
     Используй этот инструмент, когда пользователь спрашивает о своих задачах
@@ -90,8 +97,7 @@ def get_tasks_by_priority(priority: str, status: str = DEFAULT_STATUS, limit: in
         return _fail(f"ошибка хранилища: {exc}")
 
     filtered = [
-        t for t in tasks
-        if t.get("priority") == priority and t.get("status") == status
+        t for t in tasks if t.get("priority") == priority and t.get("status") == status
     ]
     sliced = filtered[:limit]
     return json.dumps(

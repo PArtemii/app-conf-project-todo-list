@@ -30,7 +30,12 @@ TITLE_MAX = 200
 # Общее мок-хранилище с get_tasks_by_priority. В реальном проекте — БД/API.
 _TASKS: list[dict[str, Any]] = [
     {"id": 1, "title": "Сделать отчёт", "priority": "high", "status": "todo"},
-    {"id": 2, "title": "Позвонить клиенту", "priority": "high", "status": "in_progress"},
+    {
+        "id": 2,
+        "title": "Позвонить клиенту",
+        "priority": "high",
+        "status": "in_progress",
+    },
     {"id": 3, "title": "Обновить документацию", "priority": "medium", "status": "todo"},
     {"id": 4, "title": "Починить баг #42", "priority": "high", "status": "done"},
     {"id": 5, "title": "Разобрать бэклог", "priority": "low", "status": "todo"},

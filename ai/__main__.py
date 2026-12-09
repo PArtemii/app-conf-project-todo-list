@@ -21,7 +21,9 @@ import sys
 def generate_tests(args: list[str]) -> int:
     """Сценарий generate-tests: Crew пишет тест в generated/ по задаче разработчика."""
     if len(args) != 1 or not args[0].strip():
-        print('Укажите задачу разработчика: python -m ai generate-tests "Нужен тест: …"')
+        print(
+            'Укажите задачу разработчика: python -m ai generate-tests "Нужен тест: …"'
+        )
         return 2
     from ai.run_crew import main as run_crew
 

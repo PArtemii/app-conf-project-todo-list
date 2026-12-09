@@ -193,6 +193,7 @@ git log
 - проверить изменённую функциональность;
 - убедиться, что изменение соответствует поставленной задаче;
 - проверить отсутствие `.env`, токенов, паролей, ключей и других секретных данных;
+- запустить локальные проверки стиля и типов (`poetry run ruff check .`, `poetry run ruff format --check .`, `poetry run mypy .`) и убедиться в зелёном статусе CI (`lint` и `secrets`);
 - проверить отсутствие временных и отладочных файлов;
 - обновить документацию, если изменение влияет на использование проекта;
 - заполнить описание Pull Request;
@@ -332,10 +333,22 @@ docs/branch-protection-check.png
 После добавления скриншота результат проверки отображается ниже:
 
 ![Результат проверки защиты ветки main](docs/branch-protection-check.png)
+```text
+remote: error: GH013: Repository rule violations found for refs/heads/main.
+remote: Review all repository rules at https://github.com/PArtemii/app-conf-project-todo-list/rules?ref=refs%2Fheads%2Fmain
+remote:
+remote: - Changes must be made through a pull request.
+remote:
+To https://github.com/PArtemii/app-conf-project-todo-list
+ ! [remote rejected] main -> main (push declined due to repository rule violations)
+error: failed to push some refs to 'https://github.com/PArtemii/app-conf-project-todo-list'
+```
+
 
 ### Required status checks
 
-> **TODO (модуль 3, практика №5):** после появления CI-пайплайна включить в ruleset `protect-main` правило **Require status checks to pass** и добавить в список обязательных проверок джобы линтера и тестов. До этого момента зелёный пайплайн не является условием merge.
+В ruleset `protect-main` включено правило **Require status checks to pass**, а в список обязательных проверок добавлены джобы **`lint`** и **`secrets`** из GitHub Actions (`.github/workflows/ci.yml`). Без их успешного прохождения merge в `main` заблокирован.
+
 
 ---
 
@@ -366,7 +379,7 @@ docs/branch-protection-check.png
 - CI/CD & Quality: **Чубаркина Екатерина**, Telegram: `@Katherinewss`
 - Deployment & Documentation: **Панова Наталья**, Telegram: `@Natasha_Panova005`
 
-**Основной канал связи:** Telegram.  
+**Основной канал связи:** Telegram.
 **Время ответа:** в течение **24 часов в рабочие дни**.
 
 По вопросам организации работы команды следует обращаться к **тимлиду**.
@@ -378,3 +391,27 @@ docs/branch-protection-check.png
 По вопросам деплоя и документации — к **Deployment & Documentation**.
 
 Вопросы по конкретным изменениям кода обсуждаются непосредственно в соответствующем **GitHub Pull Request**.
+
+
+---
+
+## 9. Как запустить тесты
+
+> **TODO:** автотесты для бэкенда (`pytest`) и инструкция по их запуску будут добавлены на практике №6.
+
+---
+
+## 10. Линтеры и CI
+
+Перед отправкой Pull Request рекомендуется локально проверить код:
+
+```bash
+poetry run ruff check .
+poetry run ruff format --check .
+poetry run mypy .
+```
+
+При каждом `pull_request` и `push` в ветку `main` автоматически запускается workflow `.github/workflows/ci.yml` с двумя обязательными джобами:
+
+- **`lint`** — проверяет правила кода (`ruff check`), форматирование (`ruff format --check`) и типы (`mypy`);
+- **`secrets`** — проверяет отслеживаемые файлы на наличие секретов с помощью `detect-secrets` и `.secrets.baseline`.
