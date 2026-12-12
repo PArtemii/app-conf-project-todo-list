@@ -21,6 +21,8 @@ class AISettings(BaseSettings):
     qwen_base_url: str = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
     qwen_api_key: SecretStr | None = None
     llm_temperature: float = 0.1
+    llm_max_retries: int = 2
+    llm_timeout_s: float = 300
     ai_repo_root: str | Path = "../app-conf-project-todo-list"
     ai_backend_url: str = "http://127.0.0.1:8000"
     ai_deny_globs: str = ".env*,*.pem,*.key,.git,secrets"

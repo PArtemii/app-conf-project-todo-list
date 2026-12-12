@@ -10,9 +10,14 @@ def get_llm():
             model=f"ollama/{settings.ollama_model}",
             base_url=settings.ollama_base_url,
             temperature=settings.llm_temperature,
+            max_retries=settings.llm_max_retries,
+            timeout=settings.llm_timeout_s,
         )
 
-    if not settings.qwen_api_key:
+    if (
+        not settings.qwen_api_key
+        or not settings.qwen_api_key.get_secret_value().strip()
+    ):
         raise RuntimeError(
             "LLM_PROVIDER=qwen_api, но QWEN_API_KEY пуст. Проверьте .env"
         )
@@ -22,4 +27,6 @@ def get_llm():
         base_url=settings.qwen_base_url,
         api_key=settings.qwen_api_key.get_secret_value(),
         temperature=settings.llm_temperature,
+        max_retries=settings.llm_max_retries,
+        timeout=settings.llm_timeout_s,
     )

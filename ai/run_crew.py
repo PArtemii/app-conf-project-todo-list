@@ -33,6 +33,7 @@ from crewai.utilities.converter import ConverterError
 
 from ai.config import settings
 from ai.crew_result import CrewResult, run_and_check
+from ai.llm_errors import advice
 from ai.llm_factory import get_llm
 from ai.tools.code_tools import crewai_tools as code_tools
 from ai.tools.generated_files import crewai_tools as generated_tools
@@ -215,14 +216,38 @@ def main(argv: list[str]) -> int:
         print(f"Схема не получена, Crew не запущена: {json.loads(err)['message']}")
         return 1
 
-    crew = build_crew(argv[1])
+    try:
+        crew = build_crew(argv[1])
+    except RuntimeError as exc:
+        print(f"Сбой запуска: {exc}")
+        hint = advice(exc, settings.llm_provider)
+        if hint:
+            print(hint)
+        return 1
+
+    failure: Exception | None = None
+
+    def kickoff():
+        nonlocal failure
+        try:
+            return crew.kickoff()
+        except Exception as exc:
+            failure = exc
+            raise
+
     started = time.monotonic()
     code = run_and_check(
-        crew.kickoff,
+        kickoff,
         schema,
         converter_errors=(ConverterError,),
         timeout_s=MAX_TASK_SECONDS,
     )
+
+    if failure is not None:
+        hint = advice(failure, settings.llm_provider)
+        if hint:
+            print(hint)
+
     minutes = (time.monotonic() - started) / 60
     calls = crew.calculate_usage_metrics().successful_requests
     print(f"вызовов LLM: {calls}, время: {minutes:.1f} мин")
