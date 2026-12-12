@@ -190,3 +190,37 @@ def test_row6_model_failure(workspace, fake_llms, capsys):
     assert "Failed to connect to OpenAI API: Connection error." in lines[0]
     assert len(researcher.calls) == 3
     assert coder.calls == []
+
+
+def test_row4_linter_result_lies(workspace, fake_llms, capsys):
+    wrong_order = TEST_CODE.replace(
+        "from fastapi.testclient import TestClient\nfrom main import app\n",
+        "from main import app\nfrom fastapi.testclient import TestClient\n",
+    )
+
+    coder = fake_llms(RESEARCHER_FOUND, coder_found(wrong_order))[1]
+
+    assert run_crew.main(TASK) == 1
+    assert "I001" in str(coder.calls)
+    assert any(
+        line.startswith("Отказ кода: linter_result") and "I001" in line
+        for line in printed(capsys)
+    )
+
+
+def test_row7_not_found_with_test_cases(workspace, fake_llms, capsys):
+    fake_llms(
+        RESEARCHER_NOT_FOUND,
+        [
+            result(
+                search_status="not_found",
+                test_file="",
+                note="Эндпоинта нет",
+            )
+        ],
+    )
+
+    assert run_crew.main(TASK) == 1
+    assert "Отказ кода: search_status not_found, а test_cases не пуст." in printed(
+        capsys
+    )
