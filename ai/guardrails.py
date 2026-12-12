@@ -8,7 +8,6 @@ SAYS_CLEAN = ("нет", "замечаний нет", "all checks passed!")
 RUFF_TIMEOUT_S = 30
 
 
-
 def ruff_rules(target: Path, root: Path) -> list[str] | None:
     """Возвращает коды замечаний Ruff или None при сбое."""
     try:
@@ -46,7 +45,6 @@ def ruff_rules(target: Path, root: Path) -> list[str] | None:
         return None
 
     return sorted({item["code"] for item in findings if item.get("code")})
-
 
 
 def linter_problems(result, root: Path) -> list[str]:

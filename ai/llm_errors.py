@@ -5,7 +5,7 @@ def error_text(exc: BaseException) -> str:
     """Собирает сообщения исключения и его причин."""
     parts = []
     visited = set()
-    current = exc
+    current: BaseException | None = exc
 
     while current is not None and id(current) not in visited:
         visited.add(id(current))

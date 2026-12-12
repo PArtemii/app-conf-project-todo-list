@@ -61,13 +61,19 @@ import pytest
 # До импорта ai.config (как в tests/conftest.py): модульный settings требует AI_REPO_ROOT.
 os.environ.setdefault("AI_REPO_ROOT", tempfile.gettempdir())
 os.environ["CREWAI_TRACING_ENABLED"] = "false"
-os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"  # иначе в запусках дольше 5 с — подключения к сборщику телеметрии
+os.environ["CREWAI_DISABLE_TELEMETRY"] = (
+    "true"  # иначе в запусках дольше 5 с — подключения к сборщику телеметрии
+)
 os.environ["OTEL_SDK_DISABLED"] = "true"
-os.environ["CREWAI_DISABLE_VERSION_CHECK"] = "true"  # иначе verbose-Crew спрашивает PyPI о новой версии
+os.environ["CREWAI_DISABLE_VERSION_CHECK"] = (
+    "true"  # иначе verbose-Crew спрашивает PyPI о новой версии
+)
 
 # Сторож сети: подключение к чужому адресу записывается и отклоняется.
 CONNECT_ATTEMPTS: list = []
-OWN_LISTENERS: set = set()  # слушающие сокеты этого процесса: на Windows их создаёт socket.socketpair()
+OWN_LISTENERS: set = (
+    set()
+)  # слушающие сокеты этого процесса: на Windows их создаёт socket.socketpair()
 _real_connect = socket.socket.connect
 _real_connect_ex = socket.socket.connect_ex
 _real_listen = socket.socket.listen
@@ -79,7 +85,10 @@ def _listen(self, *args):
 
 
 def _foreign(self, address) -> bool:
-    return self.family in (socket.AF_INET, socket.AF_INET6) and tuple(address[:2]) not in OWN_LISTENERS
+    return (
+        self.family in (socket.AF_INET, socket.AF_INET6)
+        and tuple(address[:2]) not in OWN_LISTENERS
+    )
 
 
 def _guard_connect(self, address):
@@ -106,7 +115,10 @@ from pydantic import Field
 from ai import run_crew
 from ai.tools import generated_files, openapi_client
 
-DEFAULT_SCHEMA = {"openapi": "3.1.0", "paths": {"/version": {"get": {"responses": {"200": {}}}}}}
+DEFAULT_SCHEMA = {
+    "openapi": "3.1.0",
+    "paths": {"/version": {"get": {"responses": {"200": {}}}}},
+}
 DEFAULT_BACKEND_FILES = {
     "main.py": (
         "from fastapi import FastAPI\n\n"
@@ -122,15 +134,36 @@ DEFAULT_BACKEND_FILES = {
 class FakeLLM(BaseLLM):
     """Фальшивая LLM с ответами текстом ReAct: «Action: …» / «Action Input: {…}» или «Final Answer: …»."""
 
-    answers: list = Field(default_factory=list)  # очередь ответов: строка, вызов Tool или исключение
-    calls: list = Field(default_factory=list)  # что CrewAI передал в каждый вызов: для проверок теста
+    answers: list = Field(
+        default_factory=list
+    )  # очередь ответов: строка, вызов Tool или исключение
+    calls: list = Field(
+        default_factory=list
+    )  # что CrewAI передал в каждый вызов: для проверок теста
 
-    def call(self, messages, tools=None, callbacks=None, available_functions=None,
-             from_task=None, from_agent=None, response_model=None, **kwargs):
+    def call(
+        self,
+        messages,
+        tools=None,
+        callbacks=None,
+        available_functions=None,
+        from_task=None,
+        from_agent=None,
+        response_model=None,
+        **kwargs,
+    ):
         # копия: CrewAI дописывает и очищает тот же список сообщений после вызова
-        self.calls.append({"messages": copy.deepcopy(messages), "tools": tools, "response_model": response_model})
+        self.calls.append(
+            {
+                "messages": copy.deepcopy(messages),
+                "tools": tools,
+                "response_model": response_model,
+            }
+        )
         if not self.answers:
-            raise AssertionError(f"FakeLLM {self.model}: ответы закончились на вызове {len(self.calls)}")
+            raise AssertionError(
+                f"FakeLLM {self.model}: ответы закончились на вызове {len(self.calls)}"
+            )
         answer = self.answers.pop(0)
         if isinstance(answer, BaseException):  # сбой модели: исключение вместо ответа
             raise answer
@@ -154,7 +187,9 @@ def no_network():
     """После каждого теста: ни одной попытки подключения к чужому адресу."""
     before = len(CONNECT_ATTEMPTS)
     yield
-    assert CONNECT_ATTEMPTS[before:] == [], f"тест пытался выйти в сеть: {CONNECT_ATTEMPTS[before:]}"
+    assert CONNECT_ATTEMPTS[before:] == [], (
+        f"тест пытался выйти в сеть: {CONNECT_ATTEMPTS[before:]}"
+    )
 
 
 @pytest.fixture
@@ -168,10 +203,18 @@ def workspace(tmp_path, monkeypatch, request) -> Path:
         (backend / name).write_text(text, encoding="utf-8")
     root = tmp_path / "assistant"
     (root / "generated").mkdir(parents=True)
-    monkeypatch.setenv("AI_REPO_ROOT", str(backend))  # AISettings() внутри crewai_tools()
-    monkeypatch.setattr(generated_files, "ASSISTANT_ROOT", root)  # write_generated и check_result
-    monkeypatch.setattr(run_crew, "fetch_schema", lambda s: (schema, None))  # предпроверка в main()
-    monkeypatch.setattr(openapi_client, "fetch_schema", lambda s, transport=None: (schema, None))  # Tool схемы
+    monkeypatch.setenv(
+        "AI_REPO_ROOT", str(backend)
+    )  # AISettings() внутри crewai_tools()
+    monkeypatch.setattr(
+        generated_files, "ASSISTANT_ROOT", root
+    )  # write_generated и check_result
+    monkeypatch.setattr(
+        run_crew, "fetch_schema", lambda s: (schema, None)
+    )  # предпроверка в main()
+    monkeypatch.setattr(
+        openapi_client, "fetch_schema", lambda s, transport=None: (schema, None)
+    )  # Tool схемы
     return root
 
 
@@ -185,7 +228,10 @@ def fake_llms(monkeypatch):
 
     def install(*scripts, react=False):
         cls = FakeLLM if react else FakeToolCallingLLM
-        made = [cls(model=f"fake-{number}", answers=list(script)) for number, script in enumerate(scripts)]
+        made = [
+            cls(model=f"fake-{number}", answers=list(script))
+            for number, script in enumerate(scripts)
+        ]
         queue = list(made)
         monkeypatch.setattr(run_crew, "get_llm", lambda: queue.pop(0))
         return made
@@ -194,4 +240,6 @@ def fake_llms(monkeypatch):
 
 
 def pytest_terminal_summary(terminalreporter):
-    terminalreporter.write_line(f"попыток сетевого подключения: {len(CONNECT_ATTEMPTS)} {CONNECT_ATTEMPTS[:5]}")
+    terminalreporter.write_line(
+        f"попыток сетевого подключения: {len(CONNECT_ATTEMPTS)} {CONNECT_ATTEMPTS[:5]}"
+    )
