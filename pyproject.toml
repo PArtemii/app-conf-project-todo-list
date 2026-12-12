@@ -32,4 +32,15 @@ python_version = "3.11"
 explicit_package_bases = true
 ignore_missing_imports = true
 plugins = ["pydantic.mypy"]
-exclude = ["^venv/", "^\\.venv/", "^ai/", "^tests/", "^generated/"]
+exclude = [
+    "^venv/",
+    "^\\.venv/",
+    "^ai/",
+    "^tests/",
+    "^tests_crew/",
+    "^generated/"
+]
+
+[[tool.mypy.overrides]]
+module = ["ai", "ai.*"]
+follow_imports = "skip"

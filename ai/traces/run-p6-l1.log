@@ -1,0 +1,178 @@
+﻿┌────────────────────────── ✨ Update Available ✨ ───────────────────────────┐
+│                                                                             │
+│  A new version of CrewAI is available!                                      │
+│                                                                             │
+│  Current version: 1.15.22                                                   │
+│  Latest version:  1.15.52                                                   │
+│                                                                             │
+│  To update, run: uv sync --upgrade-package crewai                           │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────── 🚀 Crew Execution Started ─────────────────────────┐
+│                                                                             │
+│  Crew Execution Started                                                     │
+│  Name: crew                                                                 │
+│  ID: b4446206-82bf-4cfb-b03b-8a2a4717c2d5                                   │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── 📋 Task Started ──────────────────────────────┐
+│                                                                             │
+│  Task Started                                                               │
+│  Name: Задача разработчика: Нужен тест: GET /version отвечает 200           │
+│  Сначала вызови get_openapi_schema: он покажет методы и пути API. Затем     │
+│  найди в бэкенде эндпоинт из задачи, его обработчик и ожидаемый ответ для   │
+│  одного поведения. Тест будут запускать без базы данных.                    │
+│  ID: c314d669-d652-4e68-b152-dcf404d6e3b0                                   │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
+│                                                                             │
+│  Agent: Researcher                                                          │
+│                                                                             │
+│  Task: Задача разработчика: Нужен тест: GET /version отвечает 200           │
+│  Сначала вызови get_openapi_schema: он покажет методы и пути API. Затем     │
+│  найди в бэкенде эндпоинт из задачи, его обработчик и ожидаемый ответ для   │
+│  одного поведения. Тест будут запускать без базы данных.                    │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+python : ERROR:root:Failed to connect to OpenAI API: Connection error.
+At line:1 char:1
++ python -c "import os, sys; os.environ['LLM_PROVIDER'] = 'ollama'; os. ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ERROR:root:Fail...nnection error.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ERROR:root:OpenAI API call failed: Failed to connect to OpenAI API: Connection error.
+[┌─CrewAIEventsBus] Warning: Event pairing mismatch. 'llm_call_failed' closed 
+'flow_started' (expected 'llm_call_started')
+────────────────────────────── ❌ LLM Error ────────────────────────────────┐
+│                                                                             │
+│  LLM Call Failed                                                            │
+│  Error: Failed to connect to OpenAI API: Connection error.                  │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────── ❌ LLM Error ────────────────────────────────┐
+│                                                                             │
+│  LLM Call Failed                                                            │
+│  Error: OpenAI API call failed: Failed to connect to OpenAI API:            │
+│  Connection error.                                                          │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+ERROR:crewai.flow.runtime:Error executing listener call_llm_native_tools: Failed to connect to OpenAI API: Connection error.
+[91mAn unknown error occurred. Please check the details below.[0m
+[91mError details: Failed to connect to OpenAI API: Connection error.[0m
+[91mAn unknown error occurred. Please check the details below.[0m
+[91mError details: Failed to connect to OpenAI API: Connection error.[0m
+┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
+│                                                                             │
+│  Agent: Researcher                                                          │
+│                                                                             │
+│  Task: Задача разработчика: Нужен тест: GET /version отвечает 200           │
+│  Сначала вызови get_openapi_schema: он покажет методы и пути API. Затем     │
+│  найди в бэкенде эндпоинт из задачи, его обработчик и ожидаемый ответ для   │
+│  одного поведения. Тест будут запускать без базы данных.                    │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+ERROR:root:Failed to connect to OpenAI API: Connection error.
+ERROR:root:OpenAI API call failed: Failed to connect to OpenAI API: Connection error.
+┌─[──────────────────────────────CrewAIEventsBus] ❌ LLM Error  Warning: Event pairing mismatch. 'llm_call_failed' closed 
+'flow_started' (expected 'llm_call_started')
+ERROR:crewai.flow.runtime:Error executing listener call_llm_native_tools: Failed to connect to OpenAI API: Connection error.
+[91mAn unknown error occurred. Please check the details below.[0m
+[91mError details: Failed to connect to OpenAI API: Connection error.[0m
+────────────────────────────────┐
+│                                                                             │
+│  LLM Call Failed                                                            │
+│  Error: Failed to connect to OpenAI API: Connection error.                  │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────── ❌ LLM Error ────────────────────────────────┐
+│                                                                             │
+│  LLM Call Failed                                                            │
+│  Error: OpenAI API call failed: Failed to connect to OpenAI API:            │
+│  Connection error.                                                          │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+[91mAn unknown error occurred. Please check the details below.[0m
+[91mError details: Failed to connect to OpenAI API: Connection error.[0m
+┌───────────────────────────── 🤖 Agent Started ──────────────────────────────┐
+│                                                                             │
+│  Agent: Researcher                                                          │
+│                                                                             │
+│  Task: Задача разработчика: Нужен тест: GET /version отвечает 200           │
+│  Сначала вызови get_openapi_schema: он покажет методы и пути API. Затем     │
+│  найди в бэкенде эндпоинт из задачи, его обработчик и ожидаемый ответ для   │
+│  одного поведения. Тест будут запускать без базы данных.                    │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+ERROR:root:Failed to connect to OpenAI API: Connection error.
+ERROR:root:OpenAI API call failed: Failed to connect to OpenAI API: Connection error.
+[CrewAIEventsBus] Warning: Event pairing mismatch. 'llm_call_failed' closed 
+'flow_started' (expected ┌─────────────────────────────── ❌ LLM Error 'llm_call_started')
+ERROR:crewai.flow.runtime:Error executing listener call_llm_native_tools: Failed to connect to OpenAI API: Connection error.
+[91mAn unknown error occurred. Please check the details below.[0m
+[91mError details: Failed to connect to OpenAI API: Connection error.[0m
+────────────────────────────────┐
+│                                                                             │
+│  LLM Call Failed                                                            │
+│  Error: Failed to connect to OpenAI API: Connection error.                  │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────── ❌ LLM Error ────────────────────────────────┐
+│                                                                             │
+│  LLM Call Failed                                                            │
+│  Error: OpenAI API call failed: Failed to connect to OpenAI API:            │
+│  Connection error.                                                          │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+[91mAn unknown error occurred. Please check the details below.[0m
+[91mError details: Failed to connect to OpenAI API: Connection error.[0m
+┌────────────────────────────── 📋 Task Failure ──────────────────────────────┐
+│                                                                             │
+│  Task Failed                                                                │
+│  Name: Задача разработчика: Нужен тест: GET /version отвечает 200           │
+│  Сначала вызови get_openapi_schema: он покажет методы и пути API. Затем     │
+│  найди в бэкенде эндпоинт из задачи, его обработчик и ожидаемый ответ для   │
+│  одного поведения. Тест будут запускать без базы данных.                    │
+│  Agent: Researcher                                                          │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────── Crew Failure ────────────────────────────────┐
+│                                                                             │
+│  Crew Execution Failed                                                      │
+│Сбой запуска: RuntimeError: Task execution failed: Failed to connect to OpenAI API: Connection error.
+Файл в generated/, если он записан, остаётся: проверьте его сами.
+Локальная модель недоступна: проверьте, запущена ли Ollama и доступен ли сервер по адресу из OLLAMA_BASE_URL.
+вызовов LLM: 0, время: 0.5 мин
+  Name: crew                                                                 │
+│  ID: b4446206-82bf-4cfb-b03b-8a2a4717c2d5                                   │
+│                                                                             │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────── Tracing Status ───────────────────────────────┐
+│                                                                             │
+│  Info: Tracing is disabled.                                                 │
+│                                                                             │
+│  To enable tracing, do any one of these:                                    │
+│  • Set tracing=True in your Crew/Flow code                                  │
+│  • Set CREWAI_TRACING_ENABLED=true in your project's .env file              │
+│  • Run: crewai traces enable                                                │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
