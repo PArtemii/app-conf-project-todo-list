@@ -136,3 +136,57 @@ def test_row1_found(workspace, fake_llms, capsys):
     assert coder.answers == []
     assert READ_MARK in str(researcher.calls)
     assert "total_findings" in str(coder.calls)
+
+
+def test_row2_coder_skipped_write(workspace, fake_llms, capsys):
+    researcher, coder = fake_llms(RESEARCHER_FOUND, [result()])
+
+    assert run_crew.main(TASK) == 1
+    assert f"Отказ кода: файла {TEST_FILE} нет на диске." in printed(capsys)
+    assert list((workspace / "generated").iterdir()) == []
+    assert researcher.answers == []
+    assert coder.answers == []
+
+
+def test_row3_not_found_without_file(workspace, fake_llms, capsys):
+    researcher, coder = fake_llms(RESEARCHER_NOT_FOUND, [NOT_FOUND])
+
+    assert run_crew.main(TASK) == 0
+    assert (len(researcher.calls), len(coder.calls)) == (2, 1)
+    assert list((workspace / "generated").iterdir()) == []
+
+
+def test_row5_final_not_json(workspace, fake_llms, capsys):
+    text = "тест записан"
+
+    coder = fake_llms(
+        RESEARCHER_FOUND,
+        [*coder_found()[:2], text, text, text, text],
+    )[1]
+
+    assert run_crew.main(TASK) == 1
+    assert (
+        "Отказ формата: итог не удалось привести к контракту (ConverterError)."
+        in printed(capsys)
+    )
+    assert len(coder.calls) == 6
+    assert coder.answers == []
+    assert (workspace / TEST_FILE).is_file()
+
+
+def test_row6_model_failure(workspace, fake_llms, capsys):
+    down = [
+        ConnectionError("Failed to connect to OpenAI API: Connection error.")
+        for _ in range(3)
+    ]
+
+    researcher, coder = fake_llms(down, [])
+
+    assert run_crew.main(TASK) == 1
+
+    lines = [line for line in printed(capsys) if line.startswith("Сбой запуска:")]
+
+    assert lines
+    assert "Failed to connect to OpenAI API: Connection error." in lines[0]
+    assert len(researcher.calls) == 3
+    assert coder.calls == []
