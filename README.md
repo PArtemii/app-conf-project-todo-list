@@ -1,4 +1,4 @@
-# To‑Do List API
+﻿# To‑Do List API
 
 Простой REST API для управления задачами с регистрацией и JWT‑аутентификацией.  
 Проект создан для отработки инфраструктурных практик (Docker, CI/CD, тесты, наблюдаемость) на основе минимальной бизнес‑логики.
@@ -330,6 +330,6 @@ Workflow `.github/workflows/ci-assistant.yml` запускается при Pull
 
 Подробнее:
 
-- [ADR 006 — Надёжность помощника и тесты на моках](docs/adr/006-reliability-and-mocks.md)
+- [ADR 006 — Надёжность помощника и тесты на моках](docs/adr/adr-006-reliability-and-mocks.md)
 - [Документация по надёжности](docs/reliability.md)
 - [Контракт результата Crew](docs/result-contract.md)
