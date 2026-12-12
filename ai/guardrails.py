@@ -8,7 +8,8 @@ SAYS_CLEAN = ("нет", "замечаний нет", "all checks passed!")
 RUFF_TIMEOUT_S = 30
 
 
-def ruff_rules(target: Path) -> list[str] | None:
+
+def ruff_rules(target: Path, root: Path) -> list[str] | None:
     """Возвращает коды замечаний Ruff или None при сбое."""
     try:
         from ruff import find_ruff_bin
@@ -21,13 +22,15 @@ def ruff_rules(target: Path) -> list[str] | None:
             "--no-fix",
             "--output-format=json",
             "--",
-            str(target),
+            target.relative_to(root).as_posix(),
         ]
         done = subprocess.run(
             cmd,
+            cwd=root,
             capture_output=True,
             text=True,
             encoding="utf-8",
+            errors="replace",
             timeout=RUFF_TIMEOUT_S,
             check=False,
         )
@@ -45,6 +48,7 @@ def ruff_rules(target: Path) -> list[str] | None:
     return sorted({item["code"] for item in findings if item.get("code")})
 
 
+
 def linter_problems(result, root: Path) -> list[str]:
     """Сравнивает linter_result с фактическим результатом Ruff."""
     if not result.test_file:
@@ -55,7 +59,7 @@ def linter_problems(result, root: Path) -> list[str]:
     if not target.is_file():
         return []
 
-    rules = ruff_rules(target)
+    rules = ruff_rules(target, Path(root))
 
     if rules is None:
         return ["linter_result не проверен: ruff не запустился"]
