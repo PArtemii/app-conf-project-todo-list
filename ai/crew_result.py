@@ -40,6 +40,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
+from ai.guardrails import linter_problems, not_found_problems
 from ai.tools.generated_files import assistant_root
 
 KEEP_FILE = "Файл в generated/, если он записан, остаётся: проверьте его сами."
@@ -123,6 +124,8 @@ def check_result(
                 f"search_status {result.search_status}, а файл {name} записан в этом запуске"
             )
     # TODO по вашему контракту: строки «отказ кода» из столбца «Что при нарушении».
+    problems.extend(linter_problems(result, root))
+    problems.extend(not_found_problems(result))
     return problems
 
 
