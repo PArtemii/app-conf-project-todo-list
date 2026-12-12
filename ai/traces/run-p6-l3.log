@@ -1,0 +1,2 @@
+﻿Сбой запуска: LLM_PROVIDER=qwen_api, но QWEN_API_KEY пуст. Проверьте .env
+Облачный провайдер недоступен: проверьте QWEN_API_KEY в файле .env или выберите LLM_PROVIDER=ollama.

@@ -1,0 +1,59 @@
+
+name: CI assistant
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  assistant-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ai.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-ai.txt
+
+      - name: ruff check
+        run: ruff check --extend-exclude generated .
+
+  assistant-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CREWAI_TRACING_ENABLED: "false"
+      CREWAI_DISABLE_TELEMETRY: "true"
+      OTEL_SDK_DISABLED: "true"
+      CREWAI_DISABLE_VERSION_CHECK: "true"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ai.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-ai.txt
+
+      - name: Fast tests (tests/, без CrewAI)
+        run: python -m pytest -q --cov=ai
+
+      - name: Crew tests (tests_crew/, фальшивая LLM)
+        run: python -m pytest tests_crew -q --cov=ai --cov-append
