@@ -132,3 +132,10 @@ def test_migrations_applied() -> None:
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
         ).fetchall()
     assert {"alembic_version", "tasks"} <= {row[0] for row in rows}
+
+
+@pytest.mark.postgres
+def test_task_statuses(client: TestClient) -> None:
+    response = client.get("/tasks/statuses")
+    assert response.status_code == 200
+    assert response.json() == {}

@@ -55,3 +55,15 @@ def health_check():
 async def version():
     """Версия приложения и команда-владелец."""
     return {"version": app.version, "team": TEAM_NAME}
+
+
+@app.get("/tasks/statuses")
+def task_statuses() -> dict[str, int]:
+    """Количество задач в каждом статусе."""
+    with psycopg.connect(
+        settings.database_url, connect_timeout=settings.db_connect_timeout
+    ) as conn:
+        rows = conn.execute(
+            "SELECT status, count(*) FROM tasks GROUP BY status"
+        ).fetchall()
+    return {status: count for status, count in rows}
