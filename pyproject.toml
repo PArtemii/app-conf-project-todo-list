@@ -11,7 +11,9 @@ dependencies = [
     "fastapi (>=0.141.1,<0.142.0)",
     "uvicorn[standard] (>=0.52.4,<0.53.0)",
     "psycopg[binary] (>=3.3.6,<4.0.0)",
-    "pydantic-settings (>=2.15.0,<3.0.0)"
+    "pydantic-settings (>=2.15.0,<3.0.0)",
+    "sqlalchemy (>=2.0,<3.0)",
+    "alembic (>=1.16,<2.0)"
 ]
 
 
@@ -24,7 +26,10 @@ package-mode = false
 [dependency-groups]
 dev = [
     "ruff (==0.17.1)",
-    "mypy (==2.4.0)"
+    "mypy (==2.4.0)",
+    "pytest (>=8.4,<10.0)",
+    "pytest-cov (>=6.2,<8.0)",
+    "httpx2 (>=2.0,<3.0)"
 ]
 
 [tool.mypy]
@@ -44,3 +49,11 @@ exclude = [
 [[tool.mypy.overrides]]
 module = ["ai", "ai.*"]
 follow_imports = "skip"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["backend_tests"]
+markers = ["postgres: requires a reachable PostgreSQL database with migrations applied"]
+
+[tool.coverage.run]
+source = ["main", "config"]

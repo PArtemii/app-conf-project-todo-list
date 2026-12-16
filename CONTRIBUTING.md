@@ -193,7 +193,7 @@ git log
 - проверить изменённую функциональность;
 - убедиться, что изменение соответствует поставленной задаче;
 - проверить отсутствие `.env`, токенов, паролей, ключей и других секретных данных;
-- запустить локальные проверки стиля и типов (`poetry run ruff check .`, `poetry run ruff format --check .`, `poetry run mypy .`) и убедиться в зелёном статусе CI (`lint` и `secrets`);
+- запустить локальные проверки стиля и типов (`poetry run ruff check .`, `poetry run ruff format --check .`, `poetry run mypy .`) и убедиться в зелёном статусе обязательных проверок CI (`lint`, `secrets`, `test`, `build`);
 - проверить отсутствие временных и отладочных файлов;
 - обновить документацию, если изменение влияет на использование проекта;
 - заполнить описание Pull Request;
@@ -347,7 +347,7 @@ error: failed to push some refs to 'https://github.com/PArtemii/app-conf-project
 
 ### Required status checks
 
-В ruleset `protect-main` включено правило **Require status checks to pass**, а в список обязательных проверок добавлены джобы **`lint`** и **`secrets`** из GitHub Actions (`.github/workflows/ci.yml`). Без их успешного прохождения merge в `main` заблокирован.
+В ruleset `protect-main` включено правило **Require status checks to pass**, а в список обязательных проверок добавлены джобы **`lint`**, **`secrets`**, **`test`** и **`build`** из GitHub Actions (`.github/workflows/ci.yml`). Без их успешного прохождения merge в `main` заблокирован.
 
 
 ---
@@ -395,9 +395,53 @@ error: failed to push some refs to 'https://github.com/PArtemii/app-conf-project
 
 ---
 
-## 9. Как запустить тесты
+## 9. Как запустить тесты локально
 
-> **TODO:** автотесты для бэкенда (`pytest`) и инструкция по их запуску будут добавлены на практике №6.
+Требуются Python 3.11 и Poetry 2.4.3. Для полного прогона нужен PostgreSQL 16. Используйте отдельную тестовую базу: в примерах Docker запускает одноразовый контейнер с портом `127.0.0.1:55432`. Подставьте вместо `<пароль>` пароль из букв и цифр. Миграции выполняются перед pytest, как в CI.
+
+Bash (macOS, Linux, Git Bash)
+```bash
+poetry install --no-interaction
+test_db_password='<пароль>'
+docker run --rm -d --name todo-practice6-db -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_USER=postgres -e "POSTGRES_PASSWORD=$test_db_password" \
+  -e POSTGRES_DB=todo_test postgres:16
+for attempt in {1..20}; do
+  docker exec todo-practice6-db pg_isready -h 127.0.0.1 -U postgres -d todo_test && break
+  sleep 1
+done
+export APP_ENV=dev
+export DATABASE_URL="postgresql://postgres:${test_db_password}@127.0.0.1:55432/todo_test"
+docker exec todo-practice6-db pg_isready -h 127.0.0.1 -U postgres -d todo_test && \
+  poetry run alembic upgrade head && \
+  poetry run pytest -c pyproject.toml backend_tests --cov --cov-report=term-missing
+docker stop todo-practice6-db
+```
+
+Windows PowerShell
+
+```powershell
+poetry install --no-interaction
+$testDbPassword = '<пароль>'
+docker run --rm -d --name todo-practice6-db -p 127.0.0.1:55432:5432 `
+  -e POSTGRES_USER=postgres -e "POSTGRES_PASSWORD=$testDbPassword" `
+  -e POSTGRES_DB=todo_test postgres:16
+for ($attempt = 0; $attempt -lt 20; $attempt++) {
+    docker exec todo-practice6-db pg_isready -h 127.0.0.1 -U postgres -d todo_test
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
+}
+if ($LASTEXITCODE -ne 0) { throw 'Тестовый PostgreSQL не готов' }
+$env:APP_ENV = 'dev'
+$env:DATABASE_URL = "postgresql://postgres:${testDbPassword}@127.0.0.1:55432/todo_test"
+poetry run alembic upgrade head
+if ($LASTEXITCODE -eq 0) {
+    poetry run pytest -c pyproject.toml backend_tests --cov --cov-report=term-missing
+}
+docker stop todo-practice6-db
+```
+
+**Без Docker.** В установленном PostgreSQL 16 создайте отдельную базу `todo_test` и задайте `DATABASE_URL` этой базы. Затем выполните `poetry install --no-interaction`, `alembic upgrade head` и pytest через Poetry, как в блоке для вашей оболочки. Если PostgreSQL недоступен, задайте `APP_ENV=dev` и `DATABASE_URL=postgresql://127.0.0.1:1/todo_test` в синтаксисе своей оболочки. Выполните `poetry run alembic upgrade head --sql` для вывода SQL и `poetry run pytest -c pyproject.toml backend_tests -m "not postgres" --cov --cov-report=term-missing` для проверок без базы. Полный прогон с миграцией и настоящим подключением выполнит CI.
 
 ---
 
@@ -411,7 +455,7 @@ poetry run ruff format --check .
 poetry run mypy .
 ```
 
-При каждом `pull_request` и `push` в ветку `main` автоматически запускается workflow `.github/workflows/ci.yml` с двумя обязательными джобами:
+При каждом `pull_request` и `push` в ветку `main` автоматически запускается workflow `.github/workflows/ci.yml` с четырьмя обязательными джобами:
 
 - **`lint`** — проверяет правила кода (`ruff check`), форматирование (`ruff format --check`) и типы (`mypy`);
 - **`secrets`** — проверяет отслеживаемые файлы на наличие секретов с помощью `detect-secrets` и `.secrets.baseline`.

@@ -14,6 +14,8 @@ WORKDIR /app
 
 COPY --from=builder /install /usr/local
 COPY main.py config.py ./
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
