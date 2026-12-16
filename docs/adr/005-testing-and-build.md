@@ -55,10 +55,10 @@ To-Do List API использует GitHub Flow, Python 3.11, Poetry 2.4.3, `pyd
 
 1. **Тестовая база.** Джоб `test` работает на раннере с сервисом `postgres:16`, проверкой `pg_isready` и пробросом `5432:5432`. Он получает `APP_ENV=dev` и `DATABASE_URL` с хостом `localhost`. Локально используем одноразовый контейнер с портом `127.0.0.1:55432` или отдельную базу в установленном PostgreSQL. Приложение разработки продолжает использовать свою базу и том `db_data`.
 2. **Миграции.** `alembic upgrade head` выполняется до pytest. Первая миграция создаёт `tasks` с целочисленным первичным ключом `id` и обязательным полем `title`. Тесты проверяют созданную схему. Для домашнего задания команда `app` в Compose применит миграции после готовности `db` и запустит Uvicorn только после успеха. Миграции и конфигурация Alembic будут включены в Docker-образ.
-3. **Покрытие.** В отчёт основного CI входят `main.py` и `config.py`. Бэкенд-тесты размещаем в `backend_tests/` и указываем этот путь при запуске. Так основной CI использует собственные тесты и зависимости. Тесты, миграции, виртуальные окружения и код помощника находятся за пределами отчёта бэкенда. В логе `test` будет таблица `term-missing` с `TOTAL` и `Missing`. Цель к защите — 60% по `TOTAL`. Процент не блокирует CI.
-4. **Порядок джобов и одна сборка.** `test` зависит от `lint`, поэтому сигнал тестов начнёт поступать примерно на 20 секунд позже по ориентиру ADR 004. Сборка зависит от `lint`, `secrets` и `test`. На PR `build` проверяет сборку. При `push` в `main` он также передаёт архив именно этого образа джобу `publish`. В `protect-main` добавляются `test` и `build` после их первого прогона.
+3. **Покрытие.** В отчёт основного CI входят `main.py` и `config.py`. Тесты бэкенда запускаются явно из `backend_tests/` с зависимостями основного CI. Тесты, миграции, виртуальные окружения и код помощника находятся за пределами отчёта бэкенда. В первом [прогоне `test` для PR №27](https://github.com/PArtemii/app-conf-project-todo-list/actions/runs/49821505951/job/153505337635) отчёт показал `TOTAL 37 0 100%` (измерено в CI). Локально на Python 3.11 и PostgreSQL 16 также получены 100% покрытия и `10 passed`. Цель к защите — 60% по `TOTAL`. Процент не блокирует CI.
+4. **Порядок джобов и одна сборка.** `test` зависит от `lint`, а `build` — от `lint`, `secrets` и `test`. В первом [прогоне CI для PR №27](https://github.com/PArtemii/app-conf-project-todo-list/actions/runs/49821505951) `test` занял 30 с и `build` — 35 с (измерено). `test` стартовал через 40 с от запуска workflow, результат появился через 70 с (измерено). На PR `build` проверяет сборку. При `push` в `main` он также передаёт архив именно этого образа джобу `publish`. В `protect-main` включены обязательные проверки `lint`, `secrets`, `test`, `build`.
 5. **Тег образа.** `docker/metadata-action` формирует `sha-<полный SHA>` через `type=sha,format=long`. В GHCR публикуется `ghcr.io/partemii/app-conf-project-todo-list:sha-<полный SHA коммита в main>`. Право `packages: write` получает только `publish`, вход выполняется через `GITHUB_TOKEN` прогона.
-6. **Локальный запуск.** Команды ниже предназначены для клона после реализации практики. Требуются Python 3.11 и Poetry 2.4.3. Для одноразового контейнера нужны запущенный Docker и свободный порт 55432. Подставьте вместо `<пароль>` пароль тестового контейнера из букв и цифр и используйте его в обеих командах.
+6. **Локальный запуск.** Требуются Python 3.11 и Poetry 2.4.3. Для одноразового контейнера нужны запущенный Docker и свободный порт 55432. Подставьте вместо `<пароль>` пароль тестового контейнера из букв и цифр и используйте его в обеих командах. Инструкция для участников также приведена в [CONTRIBUTING.md](../../CONTRIBUTING.md#9-как-запустить-тесты-локально).
 
    Bash (macOS, Linux, Git Bash)
 
@@ -112,8 +112,10 @@ To-Do List API использует GitHub Flow, Python 3.11, Poetry 2.4.3, `pyd
 ## Последствия
 
 - Внешний `DATABASE_URL` сохраняет вид `postgresql://`. В `migrations/env.py` Alembic получит URL через `make_url` и явно выберет драйвер `postgresql+psycopg`. Для `/health`, Compose и `.env.example` сохраняется прежний формат подключения.
-- `alembic` и `sqlalchemy` войдут в зависимости выполнения и экспорт `requirements.txt`. `pytest`, `pytest-cov` и клиент для `TestClient` войдут в группу `dev`. Локальные команды после реализации перейдут в `CONTRIBUTING.md`.
-- Значения `TOTAL` и длительность `test` и `build` будут внесены после фактического прогона. Успешная публикация подтверждается тегом, совпадающим с полным SHA коммита в `main`.
+- В `requirements.txt` экспортированы Alembic 1.20.1 и SQLAlchemy 2.1.10. В группу `dev` добавлены `pytest`, `pytest-cov` и `httpx2`. Локальные команды описаны в `CONTRIBUTING.md`. Конфигурация `pre-commit` сохранена.
+- На чистой PostgreSQL 16 проверены `alembic upgrade head`, `alembic downgrade -1` и повторный `alembic upgrade head`. Отклонений от решения нет.
+- В первом прогоне PR №27 проверки `lint`, `secrets`, `test` и `build` прошли. `publish` пропущен по условию `pull_request`. Публикация проверяется после merge по совпадению тега с полным SHA коммита в `main`.
+- Отдельный `CI Assistant / assistant-test` завершился при сборе `tests/test_version.py` с `ModuleNotFoundError: No module named 'fastapi'`. Его workflow устанавливает зависимости из `requirements-ai.txt`. Устранение сбоя относится к CI помощника.
 
 ## Риски и митигация
 
@@ -135,26 +137,29 @@ To-Do List API использует GitHub Flow, Python 3.11, Poetry 2.4.3, `pyd
 | Дата | Статус | Изменения |
 |---|---|---|
 | 2026-12-16 | Предложено | Подготовлены тест-план, выбор тестовой базы и схема CI |
+| 2026-12-16 | Предложено | Реализованы тесты, миграции Alembic и джобы `test`, `build`, `publish`. Зафиксированы результаты первого прогона PR №27 и обязательные проверки `test` и `build`. Статус ждёт ревью ADR. |
 
 ## Приложение А. Тест-план
 
-Основание — `main.py` и `config.py` в `main` (`c7b583c`) и первая миграция, запланированная в решении.
+Основание — `main.py` и `config.py` в `main` (`c7b583c`), первая миграция `6a2c01fd93e7` и реализованные тесты в `backend_tests/test_main.py`.
 
-| № | Поведение | Где в коде | Тип | Нужна база | Что проверяем | Джоб и планируемый тест |
+| № | Поведение | Где в коде | Тип | Нужна база | Что проверяем | Джоб и тест |
 |---|---|---|---|---|---|---|
 | 1 | `GET /` | `main.root` | Integration | Нет | `200`, `message = Hello World` | `test` — `test_root` |
-| 2 | `GET /version` | `main.version` | Integration | Нет | `200`, `version = 0.2.0`, `team = 404` | `test` — `test_version` |
+| 2 | `GET /version` | `main.version` | Integration | Нет | `200`, `version` совпадает с `app.version`, `team = 404` | `test` — `test_version` |
 | 3 | `GET /health`, база доступна | `main.health_check` | Integration | Да | `200`, `status = healthy`, `database = ok` | `test` — `test_health_with_database` |
 | 4 | `GET /health`, база недоступна | `main.health_check` | Integration | Нет, адрес недоступной базы | `503`, `status = unhealthy`, `database = unavailable` | `test` — `test_health_without_database` |
 | 5 | Запуск без `DATABASE_URL` | `config.Settings`, импорт `main` | Integration | Нет | Импорт в отдельном процессе без `.env` завершается ошибкой `missing` для `database_url` | `test` — `test_startup_requires_database_url` |
 | 6 | Недопустимый `APP_ENV` | `config.Settings` | Unit | Нет | При значении вне `dev` и `prod` возникает ошибка валидации для `app_env` | `test` — `test_invalid_app_env` |
 | 7 | Документация API зависит от `APP_ENV` | `main.app` | Integration | Нет | `/docs`, `/redoc`, `/openapi.json` отвечают `200` в `dev` и `404` в `prod`. Для каждого режима приложение импортируется в отдельном процессе | `test` — `test_documentation_by_environment` |
 | 8 | Таймаут соединения | `config.Settings`, `main.health_check` | Unit | Нет | `DB_CONNECT_TIMEOUT` по умолчанию равен 3, значения за пределами 1–60 отклоняются | `test` — `test_database_timeout_settings` |
-| 9 | Миграции применились | `migrations/versions/`, запланировано | Integration | Да | После `alembic upgrade head` существуют `alembic_version` и `tasks` | `test` — `test_migrations_applied` |
+| 9 | Миграции применились | `migrations/versions/6a2c01fd93e7_create_tasks_table.py` | Integration | Да | После `alembic upgrade head` существуют `alembic_version` и `tasks` | `test` — `test_migrations_applied` |
 
-**Останется непокрытым.** Строка диагностики ошибки в `main.health_check` выполняется при проверке `503`, но её текст не проверяется. Кэш `get_settings` выполняется при импорте, его внутреннее состояние не входит в контракт API. Проверка отката и запуск стека на чистом томе выполняются отдельно. После первого прогона фактически непокрытые строки сверяются с `Missing`.
+**За пределами тест-плана.** Текст диагностического сообщения `/health` и внутреннее состояние кэша настроек. Откат миграции проверен отдельным локальным прогоном. Запуск Compose на чистом томе проверяется в ДЗ 2.
 
 ## Приложение Б. Разметка заготовки джобов `test`, `build`, `publish`
+
+Сравнение с заготовкой `.github/workflows/ci.yml` до практики №6.
 
 | Элемент | Пункт DoD 4 или роль | Адаптация для проекта | Открытый вопрос |
 |---|---|---|---|
@@ -162,13 +167,13 @@ To-Do List API использует GitHub Flow, Python 3.11, Poetry 2.4.3, `pyd
 | `test.services.postgres` | Сервис-контейнер, изоляция | `postgres:16`, одноразовые реквизиты, порт 5432, `pg_isready` | — |
 | `test.env` | Вспомогательный, настройки | `APP_ENV=dev`, `DATABASE_URL` через `localhost` | — |
 | Установка зависимостей | Вспомогательный, воспроизводимость | Установить Poetry 2.4.3, настроить Python 3.11 и кэш Poetry, выполнить `poetry install --no-interaction` | — |
-| `Migrations` | Изолированная база со схемой проекта | `poetry run alembic upgrade head`. Шаг отсутствует в текущей заготовке репозитория | — |
+| `Migrations` | Изолированная база со схемой проекта | `poetry run alembic upgrade head`. В исходной заготовке этого шага не было | — |
 | `pytest` | Автотесты, отчёт покрытия | `poetry run pytest -c pyproject.toml backend_tests --cov --cov-report=term-missing`. В заготовке репозитория нет отчёта | — |
 | `build.needs` | Сборка после проверок | `[lint, secrets, test]` | — |
 | `Build image` | Автоматическая сборка | Buildx, `push: false`, `app:<SHA>`, Docker-архив `image.tar` | — |
-| `Upload image` | Вспомогательный, передача образа | Только `push` в `main`, артефакт `image`, хранение 1 день. Шаг отсутствует в текущей заготовке | — |
+| `Upload image` | Вспомогательный, передача образа | Только `push` в `main`, артефакт `image`, хранение 1 день | — |
 | `publish.needs`, `if`, `permissions` | Публикация | После `build`, только `push` в `main`, `packages: write` | — |
-| `Download image` и `Load image` | Вспомогательные, получение собранного образа | Скачать артефакт `image`, загрузить `image.tar` через `docker load`. Шаги отсутствуют в текущей заготовке | — |
+| `Download image` и `Load image` | Вспомогательные, получение собранного образа | Скачать артефакт `image`, загрузить `image.tar` через `docker load` | — |
 | Вход в GHCR | Публикация в GHCR | `github.actor` и `GITHUB_TOKEN` | — |
 | `meta` | Тег по SHA | `ghcr.io/${{ github.repository }}`, `type=sha,format=long` | — |
 | `Tag and push` | Публикация образа | `docker tag` и `docker push` загруженного `app:<SHA>`. Заменяет повторную сборку в заготовке репозитория | — |
