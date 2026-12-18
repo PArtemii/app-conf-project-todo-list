@@ -1,9 +1,8 @@
-import logging
-
 import psycopg
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from app_logging import log, request_context
 from config import get_settings
 
 settings = get_settings()
@@ -17,9 +16,9 @@ app = FastAPI(
     openapi_url="/openapi.json" if settings.app_env == "dev" else None,
 )
 
-TEAM_NAME = "404"
+app.middleware("http")(request_context)
 
-logger = logging.getLogger("uvicorn.error")
+TEAM_NAME = "404"
 
 
 @app.get("/")
@@ -39,7 +38,7 @@ def health_check():
         ) as conn:
             conn.execute("SELECT 1")
     except psycopg.Error as exc:
-        logger.warning("Health check: database is unavailable: %s", exc)
+        log.warning("database unavailable", error_type=type(exc).__name__)
         return JSONResponse(
             status_code=503,
             content={
