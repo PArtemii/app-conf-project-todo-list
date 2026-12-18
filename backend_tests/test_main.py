@@ -43,12 +43,21 @@ def test_health_with_database(client: TestClient) -> None:
 
 
 def test_health_without_database(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(settings, "database_url", UNREACHABLE_DATABASE_URL)
-    response = client.get("/health")
+    response = client.get("/health", headers={"X-Request-ID": "test-health-503"})
     assert response.status_code == 503
     assert response.json() == {"status": "unhealthy", "database": "unavailable"}
+    assert response.headers["X-Request-ID"] == "test-health-503"
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [event["event"] for event in events] == [
+        "database unavailable",
+        "request finished",
+    ]
+    assert all(event["request_id"] == "test-health-503" for event in events)
 
 
 def test_startup_requires_database_url(tmp_path: Path) -> None:
@@ -86,6 +95,7 @@ def test_documentation_by_environment(
         **os.environ,
         "APP_ENV": app_env,
         "DATABASE_URL": UNREACHABLE_DATABASE_URL,
+        "LOG_LEVEL": "WARNING",
         "PYTHONPATH": str(PROJECT_ROOT),
     }
     script = """

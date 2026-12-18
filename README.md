@@ -66,6 +66,32 @@ curl.exe http://localhost:8000/version
 
 MIT
 
+## Практика №7: развёртывание и логи
+
+Стек в `deploy/` запускает PostgreSQL, приложение из GHCR и Caddy. Для первого запуска выполните из корня репозитория `cp deploy/.env.example deploy/.env` (PowerShell: `Copy-Item deploy/.env.example deploy/.env`). В `deploy/.env` задайте `APP_TAG` по полному SHA опубликованного коммита `main` и замените демонстрационный пароль базы случайным значением. На Linux задайте файлу права `600`.
+
+```bash
+cd deploy
+docker compose pull
+docker compose up -d --wait --wait-timeout 120
+curl -k -i -H 'X-Request-ID: p7-local-1' https://localhost/health
+docker compose logs --no-log-prefix app
+```
+
+Для локального стенда `DOMAIN=localhost`, а порты Caddy привязаны к `127.0.0.1`. Caddy выдаёт сертификат своего центра сертификации. Для локального вызова `deploy.sh` добавьте `CURL_INSECURE=1` в `deploy/.env`. На сервере задайте DNS-имя в `DOMAIN`, публичный интерфейс в `PROXY_BIND` и используйте обычную проверку сертификата. В PowerShell используйте `curl.exe`, а `deploy.sh` запускайте через Git Bash или WSL.
+
+Команда обновления и отката одинакова: `sh deploy.sh sha-<полный SHA>`. После проверки `/health` скрипт записывает проверенный тег в `APP_TAG`. У приложения есть короткое окно простоя при пересоздании контейнера и запуске Alembic. Откат меняет образ. Совместимость с уже применёнными миграциями проверяется перед откатом.
+
+`LOG_LEVEL` задаёт минимальный уровень логов приложения и по умолчанию равен `INFO`. Запросы можно связать со строками JSON по заголовку `X-Request-ID`.
+
+Интерактивная документация доступна в `dev` на [локальном `/docs`](http://localhost:8000/docs). Для production используйте [файл схемы OpenAPI](docs/openapi.json). Обновляйте его при изменении API:
+
+```bash
+poetry run python -c "import json, os; from pathlib import Path; os.environ.update(APP_ENV='dev', DATABASE_URL='postgresql://localhost/app'); from main import app; Path('docs/openapi.json').write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')"
+```
+
+Схема стека и проверки описаны в [ADR 006](docs/adr/006-production-environment.md).
+
 ## Практика №4: конфигурация, безопасность и Docker
 
 ### Настройки окружения
