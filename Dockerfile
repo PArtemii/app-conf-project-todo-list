@@ -20,7 +20,8 @@ COPY migrations/ ./migrations/
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN useradd --create-home --uid 10001 appuser
+RUN useradd --create-home --uid 10001 appuser \
+    && install -d -o appuser -g appuser /var/log/todo
 
 USER appuser
 

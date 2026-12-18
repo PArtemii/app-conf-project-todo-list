@@ -27,11 +27,14 @@ services:
       APP_ENV: prod
       DB_CONNECT_TIMEOUT: ${DB_CONNECT_TIMEOUT:-3}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_FILE: /var/log/todo/app.jsonl
       DATABASE_URL: >-
         postgresql://${POSTGRES_USER:?set POSTGRES_USER in deploy/.env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in deploy/.env}
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - app_logs:/var/log/todo
     logging:
       driver: local
       options:
@@ -55,5 +58,6 @@ services:
       start_period: 30s
 
 volumes:
+  app_logs:
   pgdata:
   proxy_data:
