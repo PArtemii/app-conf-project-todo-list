@@ -84,6 +84,8 @@ docker compose logs --no-log-prefix app
 
 `LOG_LEVEL` задаёт минимальный уровень логов приложения и по умолчанию равен `INFO`. Запросы можно связать со строками JSON по заголовку `X-Request-ID`.
 
+Стек сохраняет те же JSON-строки в томе `app_logs` после пересоздания приложения. Хранятся текущий файл и четыре архива, каждый до 10 МиБ. Из `deploy/` журнал можно прочитать командой `docker compose exec -T app tail -n 100 /var/log/todo/app.jsonl`.
+
 Интерактивная документация доступна в `dev` на [локальном `/docs`](http://localhost:8000/docs). Для production используйте [файл схемы OpenAPI](docs/openapi.json). Обновляйте его при изменении API:
 
 ```bash

@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     app_env: Literal["dev", "prod"] = "dev"
     db_connect_timeout: int = Field(default=3, ge=1, le=60)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_file: str | None = Field(default=None, min_length=1)
 
     model_config = SettingsConfigDict(
         env_file=".env",
