@@ -32,6 +32,7 @@ def test_root(client: TestClient) -> None:
 def test_version(client: TestClient) -> None:
     response = client.get("/version")
     assert response.status_code == 200
+    assert app.version == "0.2.0"
     assert response.json() == {"version": app.version, "team": "404"}
 
 
