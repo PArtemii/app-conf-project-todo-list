@@ -301,7 +301,7 @@ docker compose down
 | [003](docs/adr/003-config-security-docker.md) | Конфигурация, безопасность и оптимизация Docker | Принято |
 | [004](docs/adr/004-ci-pipeline.md) | CI-пайплайн | Принято |
 | [005](docs/adr/005-testing-and-build.md) | Тестирование и сборка | Принято |
-| [006](docs/adr/006-production-environment.md) | Production-окружение, деплой и наблюдаемость | Предложено |
+| [006](docs/adr/006-production-environment.md) | Production-окружение, деплой и наблюдаемость | Реализовано и проверено на локальном стенде Docker Compose |
 
 ### Архитектурные решения ИИ-помощника
 
