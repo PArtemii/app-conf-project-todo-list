@@ -1,22 +1,28 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Project Name",
-    "description": "Project description",
+    "title": "To-Do List API",
+    "description": "Учебный REST API проекта To-Do List команды 404. Текущая версия предоставляет служебные эндпоинты для проверки доступности приложения, состояния базы данных и получения версии сервиса.",
     "version": "0.2.0"
   },
   "paths": {
     "/": {
       "get": {
-        "summary": "Root",
-        "description": "Root endpoint.",
+        "tags": [
+          "Service"
+        ],
+        "summary": "Проверка доступности API",
+        "description": "Возвращает приветственное сообщение сервиса.",
         "operationId": "root__get",
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Приложение доступно.",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {},
+                "example": {
+                  "message": "Hello World"
+                }
               }
             }
           }
@@ -25,15 +31,33 @@
     },
     "/health": {
       "get": {
-        "summary": "Health Check",
-        "description": "Проверка готовности API через запрос SELECT 1 к PostgreSQL.",
+        "tags": [
+          "Service"
+        ],
+        "summary": "Проверка готовности приложения и базы данных",
+        "description": "Проверяет готовность API через запрос SELECT 1 к PostgreSQL.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Приложение и база данных доступны.",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {},
+                "example": {
+                  "status": "healthy",
+                  "database": "ok"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "База данных недоступна.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "unhealthy",
+                  "database": "unavailable"
+                }
               }
             }
           }
@@ -42,15 +66,22 @@
     },
     "/version": {
       "get": {
-        "summary": "Version",
-        "description": "Версия приложения и команда-владелец.",
+        "tags": [
+          "Service"
+        ],
+        "summary": "Получение версии приложения",
+        "description": "Возвращает текущую версию приложения и название команды.",
         "operationId": "version_version_get",
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "Версия приложения и команда-владелец.",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {},
+                "example": {
+                  "version": "0.2.0",
+                  "team": "404"
+                }
               }
             }
           }

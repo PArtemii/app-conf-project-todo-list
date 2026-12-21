@@ -8,8 +8,13 @@ from config import get_settings
 settings = get_settings()
 
 app = FastAPI(
-    title="Project Name",
-    description="Project description",
+    title="To-Do List API",
+    description=(
+        "Учебный REST API проекта To-Do List команды 404. "
+        "Текущая версия предоставляет служебные эндпоинты "
+        "для проверки доступности приложения, состояния базы данных "
+        "и получения версии сервиса."
+    ),
     version="0.2.0",
     docs_url="/docs" if settings.app_env == "dev" else None,
     redoc_url="/redoc" if settings.app_env == "dev" else None,
@@ -21,15 +26,57 @@ app.middleware("http")(request_context)
 TEAM_NAME = "404"
 
 
-@app.get("/")
+@app.get(
+    "/",
+    tags=["Service"],
+    summary="Проверка доступности API",
+    responses={
+        200: {
+            "description": "Приложение доступно.",
+            "content": {
+                "application/json": {
+                    "example": {"message": "Hello World"},
+                },
+            },
+        },
+    },
+)
 async def root():
-    """Root endpoint."""
+    """Возвращает приветственное сообщение сервиса."""
     return {"message": "Hello World"}
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    tags=["Service"],
+    summary="Проверка готовности приложения и базы данных",
+    responses={
+        200: {
+            "description": "Приложение и база данных доступны.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "healthy",
+                        "database": "ok",
+                    },
+                },
+            },
+        },
+        503: {
+            "description": "База данных недоступна.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "unhealthy",
+                        "database": "unavailable",
+                    },
+                },
+            },
+        },
+    },
+)
 def health_check():
-    """Проверка готовности API через запрос SELECT 1 к PostgreSQL."""
+    """Проверяет готовность API через запрос SELECT 1 к PostgreSQL."""
     database_url = settings.database_url
     try:
         with psycopg.connect(
@@ -50,7 +97,24 @@ def health_check():
     return {"status": "healthy", "database": "ok"}
 
 
-@app.get("/version")
+@app.get(
+    "/version",
+    tags=["Service"],
+    summary="Получение версии приложения",
+    responses={
+        200: {
+            "description": "Версия приложения и команда-владелец.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "version": app.version,
+                        "team": TEAM_NAME,
+                    },
+                },
+            },
+        },
+    },
+)
 async def version():
-    """Версия приложения и команда-владелец."""
+    """Возвращает текущую версию приложения и название команды."""
     return {"version": app.version, "team": TEAM_NAME}

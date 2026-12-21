@@ -1,7 +1,33 @@
-﻿# To‑Do List API
+﻿
+# To-Do List API
 
-Простой REST API для управления задачами с регистрацией и JWT‑аутентификацией.  
-Проект создан для отработки инфраструктурных практик (Docker, CI/CD, тесты, наблюдаемость) на основе минимальной бизнес‑логики.
+Учебный REST API команды 404 для проекта управления задачами.
+Проект предназначен для отработки инфраструктурных практик:
+Docker, CI/CD, автоматизированного тестирования, развёртывания
+и наблюдаемости.
+
+## Предметная область
+
+Цель проекта — создание сервиса управления списком задач.
+
+Планируемая функциональность:
+
+- регистрация и аутентификация пользователей;
+- создание, просмотр, изменение и удаление задач (CRUD);
+- управление статусами выполнения задач;
+- разграничение доступа к пользовательским данным.
+
+В текущей версии 0.2.0 реализованы:
+
+- служебные эндпоинты `/`, `/health` и `/version`;
+- подключение к PostgreSQL и миграции Alembic;
+- автоматизированные проверки CI/CD;
+- контейнеризация и развёртывание через Docker Compose;
+- структурированное логирование и идентификация запросов;
+- ИИ-помощник для анализа кода, поиска по документации
+  и генерации тестов.
+
+Бизнес-эндпоинты CRUD и JWT-аутентификация пока не реализованы.
 
 ## Команда
 
@@ -10,89 +36,324 @@
 - Чубаркина Екатерина — CI/CD & Quality
 - Панова Наталья — Deployment & Documentation
 
+
 ## Стек технологий
 
-- Python 3.11
-- FastAPI
-- PostgreSQL
-- SQLAlchemy + Alembic
-- Pydantic
-- Docker, Docker Compose
-- GitHub Actions
-- pytest
-- ruff, black, mypy
+| Компонент | Технологии |
+|---|---|
+| Язык программирования | Python 3.11 |
+| Backend | FastAPI, Uvicorn |
+| База данных | PostgreSQL 16 |
+| Работа с БД | psycopg, SQLAlchemy, Alembic |
+| Конфигурация | Pydantic Settings |
+| Управление зависимостями | Poetry |
+| Контейнеризация | Docker, Docker Compose |
+| CI/CD | GitHub Actions |
+| Реестр образов | GitHub Container Registry (GHCR) |
+| Reverse proxy и HTTPS | Caddy |
+| Логирование | structlog, JSON, X-Request-ID |
+| Тестирование | pytest, pytest-cov |
+| Качество кода | Ruff, mypy, pre-commit |
+| ИИ-помощник | CrewAI, Ollama, ChromaDB |
+
 
 ## API
 
-Базовый URL: `http://localhost:8000`
+Базовый URL локального окружения: `http://localhost:8000`.
 
-| Метод | Путь       | Описание                                | Ответ |
-|-------|------------|-----------------------------------------|-------|
-| GET   | `/`        | Приветственное сообщение                | `{"message": "Hello World"}` |
-| GET   | `/health`  | Проверка работоспособности сервиса и БД | `{"status": "healthy", "database": "ok"}` (при недоступной БД — `503`) |
-| GET   | `/version` | Версия приложения и команда-владелец    | `{"version": "0.2.0", "team": "404"}` |
-
-Интерактивная документация: `http://localhost:8000/docs` (Swagger UI) и `http://localhost:8000/redoc`.
+| Метод | Путь | Назначение | HTTP-код | Пример ответа |
+|---|---|---|---|---|
+| GET | `/` | Проверка доступности API | 200 | `{"message":"Hello World"}` |
+| GET | `/health` | Проверка приложения и PostgreSQL | 200 | `{"status":"healthy","database":"ok"}` |
+| GET | `/health` | База данных недоступна | 503 | `{"status":"unhealthy","database":"unavailable"}` |
+| GET | `/version` | Версия приложения и команда | 200 | `{"version":"0.2.0","team":"404"}` |
 
 ### Примеры запросов
 
-```bash
-# macOS / Linux
-curl http://localhost:8000/version
+macOS / Linux / Git Bash:
 
-# Windows PowerShell
-curl.exe http://localhost:8000/version
+```bash
+curl -i http://localhost:8000/
+curl -i http://localhost:8000/health
+curl -i http://localhost:8000/version
 ```
 
-Ответ:
+Windows PowerShell:
+
+```powershell
+curl.exe -i http://localhost:8000/
+curl.exe -i http://localhost:8000/health
+curl.exe -i http://localhost:8000/version
+```
+
+Ожидаемый ответ `GET /version` — HTTP 200:
 
 ```json
 {"version":"0.2.0","team":"404"}
 ```
 
-Версия берётся из параметра `version` конструктора `FastAPI` в `main.py` и отображается в OpenAPI-схеме на `/docs`. Отдельной константы версии в проекте нет — это сделано намеренно, чтобы значение не разъезжалось.
+Версия берётся из параметра `version` конструктора FastAPI
+в `main.py`. Отдельная константа версии не используется.
+
+Каждый ответ содержит заголовок `X-Request-ID`, позволяющий
+найти соответствующий запрос в структурированных логах.
+
+### Схема OpenAPI
+
+В соответствии с [ADR 006](docs/adr/006-production-environment.md),
+пункт 8, выбран вариант (а): хранение схемы отдельным файлом.
+
+- [Swagger UI](http://localhost:8000/docs) — только в режиме dev.
+- [ReDoc](http://localhost:8000/redoc) — только в режиме dev.
+- [OpenAPI JSON](docs/openapi.json) — сохранённая схема API.
+
+В режиме `APP_ENV=prod` адреса `/docs`, `/redoc`
+и `/openapi.json` отключены и возвращают HTTP 404.
+
+После изменения API необходимо обновить сохранённую схему.
+
+Предварительно установите зависимости:
+
+```bash
+poetry install --no-interaction
+```
+
+macOS / Linux / Git Bash:
+
+```bash
+DATABASE_URL=postgresql://unused poetry run python scripts/export_openapi.py
+git diff --exit-code docs/openapi.json
+```
+
+Windows PowerShell:
+
+```powershell
+$env:DATABASE_URL = "postgresql://unused"
+poetry run python scripts/export_openapi.py
+Remove-Item Env:DATABASE_URL
+git diff --exit-code docs/openapi.json
+```
+
+Ожидаемый вывод скрипта: `docs/openapi.json: <число> bytes`.
+
+Если схема соответствует закоммиченному коду, команда `git diff`
+не выводит изменений и завершается с кодом 0.
+При изменении API обновлённую схему необходимо включить в коммит.
+
+Для экспорта не требуется работающая база данных.
+Скрипт работает в режимах dev и prod.
+
 
 ## Статус
 
 Проект в разработке.
 
+
 ## Установка и запуск
 
-- **Бэкенд:** через Docker Compose (см. раздел [«Запуск в Docker»](#запуск-в-docker)).
-- **ИИ-помощник:** локальная установка через виртуальное окружение с `requirements-ai.txt`.
+### Требования
 
+- Git.
+- Docker Engine или Docker Desktop.
+- Docker Compose v2 или новее.
+- Свободный порт 8000.
+- Доступ к интернету для первой сборки образов.
+
+Для запуска бэкенда через Docker не требуется устанавливать
+Python, Poetry, PostgreSQL или Ollama на хостовую систему.
+
+### Шаг 1. Клонирование репозитория
+
+```bash
+git clone https://github.com/PArtemii/app-conf-project-todo-list.git
+cd app-conf-project-todo-list
+```
+
+### Шаг 2. Настройка окружения
+
+При первом запуске создайте `.env` из шаблона.
+
+macOS / Linux / Git Bash:
+
+```bash
+cp .env.example .env
+```
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Если файл `.env` уже существует, не перезаписывайте его.
+
+Установите следующие параметры:
+
+| Переменная | Значение |
+|---|---|
+| POSTGRES_USER | postgres |
+| POSTGRES_DB | app |
+| POSTGRES_PASSWORD | Собственный пароль |
+| APP_ENV | dev |
+| DB_CONNECT_TIMEOUT | 3 |
+
+Для пароля используйте латинские буквы и цифры.
+
+Docker Compose самостоятельно формирует DATABASE_URL
+из параметров PostgreSQL.
+
+Файл `.env` содержит локальные настройки и секреты.
+Добавлять его в Git запрещено.
+
+### Шаг 3. Сборка и запуск
+
+Убедитесь, что Docker запущен:
+
+```bash
+docker compose version
+docker ps
+```
+
+Из корня репозитория выполните:
+
+```bash
+docker compose up -d --build --wait --wait-timeout 120
+docker compose ps
+```
+
+Ожидаемый результат:
+
+| Сервис | Состояние |
+|---|---|
+| app | Up (healthy) |
+| db | Up (healthy) |
+
+При запуске приложения автоматически выполняются
+миграции `alembic upgrade head`.
+
+Первая сборка может занять несколько минут.
+
+### Шаг 4. Проверка работоспособности
+
+macOS / Linux / Git Bash:
+
+```bash
+curl -i http://localhost:8000/health
+curl -i http://localhost:8000/version
+```
+
+Windows PowerShell:
+
+```powershell
+curl.exe -i http://localhost:8000/health
+curl.exe -i http://localhost:8000/version
+```
+
+Ожидаемый ответ `/health` — HTTP 200:
+
+```json
+{"status":"healthy","database":"ok"}
+```
+
+Ожидаемый ответ `/version` — HTTP 200:
+
+```json
+{"version":"0.2.0","team":"404"}
+```
+
+Интерактивная документация:
+[http://localhost:8000/docs](http://localhost:8000/docs).
+
+Если приложение не запускается, проверьте состояние
+контейнеров и журналы:
+
+```bash
+docker compose ps
+docker compose logs --tail=100 app db
+```
+
+### Шаг 5. Остановка
+
+```bash
+docker compose down
+```
+
+Данные PostgreSQL сохраняются в Docker-томе.
+Не используйте параметр `-v`, если данные необходимо сохранить.
+
+### Запуск ИИ-помощника
+
+ИИ-помощник устанавливается отдельно в виртуальном окружении
+с использованием `requirements-ai.txt`.
+
+Подробные инструкции приведены в разделах ИИ-практик ниже.
+
+
+## Архитектурные решения (ADR)
+
+Архитектурные решения проекта хранятся в каталоге
+[docs/adr](docs/adr/).
+
+| ADR | Решение | Статус |
+|---|---|---|
+| [001](docs/adr/001-git-branching-strategy.md) | Стратегия ветвления Git — GitHub Flow | Принято |
+| [002](docs/adr/002-dependency-manager.md) | Управление зависимостями — Poetry | Принято |
+| [003](docs/adr/003-config-security-docker.md) | Конфигурация, безопасность и оптимизация Docker | Принято |
+| [004](docs/adr/004-ci-pipeline.md) | CI-пайплайн | Принято |
+| [005](docs/adr/005-testing-and-build.md) | Тестирование и сборка | Принято |
+| [006](docs/adr/006-production-environment.md) | Production-окружение, деплой и наблюдаемость | Реализовано и проверено на локальном стенде Docker Compose |
+
+### Архитектурные решения ИИ-помощника
+
+| ADR | Решение |
+|---|---|
+| [ИИ-001](docs/adr/adr-001-agent-tool-design.md) | Дизайн первого Tool и конфигурация LLM |
+| [ИИ-002](docs/adr/adr-002-code-tools.md) | Инструменты анализа кода бэкенда |
+| [ИИ-003](docs/adr/adr-003-rag-search.md) | Поиск по документации (RAG) |
+| [ИИ-004](docs/adr/adr-004-orchestration-pattern.md) | Паттерн оркестрации Crew |
+| [ИИ-005](docs/adr/adr-005-result-contract.md) | Контракт результата помощника |
+| [ИИ-006](docs/adr/adr-006-reliability-and-mocks.md) | Надёжность помощника и тесты на моках |
 
 ## Лицензия
 
 MIT
 
-## Практика №7: развёртывание и логи
 
-Стек в `deploy/` запускает PostgreSQL, приложение из GHCR и Caddy. Для первого запуска выполните из корня репозитория `cp deploy/.env.example deploy/.env` (PowerShell: `Copy-Item deploy/.env.example deploy/.env`). В `deploy/.env` задайте `APP_TAG` по полному SHA опубликованного коммита `main` и замените демонстрационный пароль базы случайным значением. На Linux задайте файлу права `600`.
+## Развёртывание
 
-```bash
-cd deploy
-docker compose pull
-docker compose up -d --wait --wait-timeout 120
-curl -k -i -H 'X-Request-ID: p7-local-1' https://localhost/health
-docker compose logs --no-log-prefix app
-```
+Подробная инструкция: [DEPLOY.md](DEPLOY.md).
 
-Для локального стенда `DOMAIN=localhost`, а порты Caddy привязаны к `127.0.0.1`. Caddy выдаёт сертификат своего центра сертификации. Для локального вызова `deploy.sh` добавьте `CURL_INSECURE=1` в `deploy/.env`. На сервере задайте DNS-имя в `DOMAIN`, публичный интерфейс в `PROXY_BIND` и используйте обычную проверку сертификата. В PowerShell используйте `curl.exe`, а `deploy.sh` запускайте через Git Bash или WSL.
+Production-стек расположен в каталоге `deploy/` и включает:
 
-Команда обновления и отката одинакова: `sh deploy.sh sha-<полный SHA>`. После проверки `/health` скрипт записывает проверенный тег в `APP_TAG`. У приложения есть короткое окно простоя при пересоздании контейнера и запуске Alembic. Откат меняет образ. Совместимость с уже применёнными миграциями проверяется перед откатом.
+- приложение из GitHub Container Registry;
+- PostgreSQL 16;
+- Caddy в качестве reverse proxy с HTTPS.
 
-`LOG_LEVEL` задаёт минимальный уровень логов приложения и по умолчанию равен `INFO`. Запросы можно связать со строками JSON по заголовку `X-Request-ID`.
+На текущем этапе развёртывание проверено на локальном
+production-стенде по адресу `https://localhost`.
 
-Стек сохраняет те же JSON-строки в томе `app_logs` после пересоздания приложения. Хранятся текущий файл и четыре архива, каждый до 10 МиБ. Из `deploy/` журнал можно прочитать командой `docker compose exec -T app tail -n 100 /var/log/todo/app.jsonl`.
+Публичный сервер, домен и публичный URL отсутствуют.
 
-Интерактивная документация доступна в `dev` на [локальном `/docs`](http://localhost:8000/docs). Для production используйте [файл схемы OpenAPI](docs/openapi.json). Обновляйте его при изменении API:
+### Результаты практики №7
 
-```bash
-poetry run python -c "import json, os; from pathlib import Path; os.environ.update(APP_ENV='dev', DATABASE_URL='postgresql://localhost/app'); from main import app; Path('docs/openapi.json').write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')"
-```
+На локальном production-стенде проверены:
 
-Схема стека и проверки описаны в [ADR 006](docs/adr/006-production-environment.md).
+- развёртывание опубликованного Docker-образа;
+- проверка готовности приложения через `/health`;
+- обновление и откат версии приложения;
+- автоматический перезапуск контейнера;
+- структурированные JSON-логи;
+- идентификация запросов через `X-Request-ID`;
+- сохранение логов после пересоздания контейнера.
+
+Логи сохраняются в томе `app_logs`.
+Используется текущий файл журнала и четыре архива
+размером до 10 МиБ каждый.
+
+Архитектура и результаты проверок зафиксированы в
+[ADR 006](docs/adr/006-production-environment.md).
+
+Статус ADR 006: «Предложено».
 
 ## Практика №4: конфигурация, безопасность и Docker
 
